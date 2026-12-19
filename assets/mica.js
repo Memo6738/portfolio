@@ -1,7 +1,7 @@
-import {answer,names,tools,conversationAnswer} from './mica-answers.js?v=generatif';
+import {answer,names,tools,conversationAnswer} from './mica-answers.js?v=prive-1';
 import {createVoice} from './mica-voice.js?v=generatif';
 
-import {brain} from './mica-intelligence.js?v=atelier-2';
+import {brain} from './mica-intelligence.js?v=prive-1';
 const root=new URL('../',import.meta.url);
 const course=document.querySelector('.course-orb')?.dataset.tool;
 const portfolio=document.body.classList.contains('portfolio');
@@ -46,11 +46,13 @@ panel.innerHTML=`<div class="mica-shell">
     <div id="mica-note" role="status"></div>
     <form id="mica-form" autocomplete="off">
       <button type="button" id="mica-mic" aria-label="Parler à Mica" title="Parler à Mica · 48 Mo au premier usage"></button>
-      <textarea id="mica-input" autofocus rows="1" maxlength="480" aria-label="Votre question à Mica" placeholder="Posez votre question…" required></textarea>
+      <textarea id="mica-input" autofocus rows="1" maxlength="480" aria-label="Votre question à Mica" placeholder="Posez votre question…" spellcheck="false" required></textarea>
       <button id="mica-send" type="submit" disabled aria-label="Envoyer la question">${icon('M12 20V4m-7 7 7-7 7 7')}</button>
     </form>
-    <div class="mica-privacy"><span id="mica-privacy" role="status">Échanges sur cet appareil</span>
-      <button type="button" id="mica-ai-toggle" hidden></button></div>
+    <div class="mica-privacy">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>
+      <span id="mica-privacy">Vos échanges restent sur cet appareil</span>
+    </div>
   </div>
 </div>`;
 document.body.append(entry,panel);
@@ -64,18 +66,13 @@ const statuses={waiting:'Je réfléchis…',returning:'À vous…',idle:'Guide d
   listening:'Je vous écoute…',final:'Je réfléchis…',loading:'Je prépare ma voix…',speaking:'Je vous réponds'};
 const stopIcon=icon('M6 6h12v12H6z'),micIcon=icon('M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-3 0h6');
 let voiceState='idle',autoVoice=false,draft='',lastAnswer='',lastReply,request=0;
-const intelligence=brain(({enabled,loading,label,failed,saved})=>{
-  const toggle=own('ai-toggle');
-  toggle.hidden=false;
-  toggle.title=loading?'Annuler le chargement':enabled?'Revenir au guide':'Modèle de 220 Mo depuis Hugging Face. Les questions restent sur cet appareil.';
-  toggle.setAttribute('aria-pressed',String(enabled));
-  toggle.textContent=loading?'Annuler':enabled?'Désactiver l’IA':failed?'Réessayer':'Activer l’IA';
-  statuses.idle=enabled?'IA sur cet appareil':'Guide du portfolio';
-  own('privacy').textContent=loading?label:failed?'IA indisponible · guide actif':
-    enabled?'L’IA peut se tromper':saved?'IA sur cet appareil':'IA sur cet appareil · 220 Mo';
+const intelligence=brain(mode=>{
+  const labels={native:'IA du navigateur',installed:'IA locale',guide:'Guide du portfolio'};
+  statuses.idle=labels[mode];
+  own('status').title=mode==='guide'?'Le guide utilise les fiches du portfolio et un classifieur local.':
+    'Le modèle déjà installé répond sur cet appareil. Il peut se tromper.';
   if(voiceState==='idle')own('status').textContent=statuses.idle;
 });
-own('ai-toggle').onclick=()=>{interrupt();intelligence.toggle();};
 function toggleAuto(value){
   autoVoice=value;
   sound.setAttribute('aria-pressed',String(value));
@@ -110,7 +107,7 @@ function updateVoice(state,info){
   panel.classList.toggle('mica-record',capture);
   panel.classList.toggle('mica-vocal',talking||capture||reading||autoVoice);
   own('status').textContent=statuses[state];
-  note.textContent=info||({engine:intelligence.active()?'Premier usage · micro 48 Mo et voix de l’IA 110 Mo':'Reconnaissance locale · 48 Mo au premier usage',permission:'Autorisez le micro dans votre navigateur.',
+  note.textContent=info||({loading:'Préparation de la voix locale…',engine:intelligence.active()?'Premier usage · micro 48 Mo et voix de l’IA 110 Mo':'Reconnaissance locale · 48 Mo au premier usage',permission:'Autorisez le micro dans votre navigateur.',
     listening:'Dites « au revoir » pour terminer la conversation.'})[state]||(talking?'Micro en pause. L’écoute reprend après ma réponse.':'');
   play.innerHTML=reading?stopIcon+' Arrêter':icon('M7 4l12 8-12 8z')+' Écouter';
   play.title=reading?'Arrêter la lecture':'Écouter la dernière réponse';
@@ -156,7 +153,6 @@ mic.onclick=()=>{
     return;
   }
   input.blur();voice.listen();
-  if(intelligence.active())try{voice.prime();}catch{}
 };
 own('cancel').onclick=()=>{interrupt();mic.focus({preventScroll:true});};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt();});
@@ -262,7 +258,7 @@ function message(text,kind){
 function addBot(response){
   lastAnswer=response.text;lastReply=response;
   const line=message(response.text,'mica-reply');
-  if(response.generated)line.dataset.origin='ai';
+  line.dataset.origin=response.generated?'ai':response.adapted?'workshop':'guide';
   if(response.links.length){
     const links=document.createElement('div');links.className='mica-links';
     for(const spec of response.links)links.append(makeLink(spec));
@@ -288,7 +284,7 @@ async function ask(raw,spoken=false){
   if(!q||pending)return;
   if(!spoken)interrupt();
   const turn=request;
-  if(autoVoice){try{voice.prepare();if(intelligence.active())voice.prime();}catch{}}
+  if(autoVoice){try{voice.prepare();}catch{}}
   greeting=false;panel.classList.remove('mica-welcome');
   feed.querySelector('.mica-options')?.remove();
   message(q,'mica-user');
@@ -321,7 +317,7 @@ async function ask(raw,spoken=false){
   if(response.end)voice.stop();
   if(panel.open&&!document.hidden&&(spoken||autoVoice))voice.speak(response.text,spoken&&!response.end);
   const line=addBot(response);
-  if(unavailable){
+  if(unavailable||response.unavailable){
     const small=document.createElement('small');
     small.className='mica-backup-note';small.textContent='IA indisponible. Réponse du guide local.';
     line.prepend(small);
