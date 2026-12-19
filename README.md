@@ -6,12 +6,15 @@ Le radar donne accès à sept formations en IA et en automatisation. Le simulate
 
 ## Mica
 
-Le guide répond immédiatement à partir des fiches du portfolio. La fonction **Activer l’IA** ajoute des réponses générées dans le navigateur. Les informations sur les tarifs et les disponibilités sont traitées par le guide. Les exemples générés peuvent contenir des erreurs.
+Mica traite les questions sur l’appareil du visiteur. Il choisit le moteur automatiquement à l’ouverture du chat. Le site ne demande aucune clé d’API et ne lance aucun téléchargement de modèle de langage.
 
-- Au premier démarrage de l’IA, le navigateur télécharge [LFM2.5-350M QAD Q4_0](https://huggingface.co/LiquidAI/LFM2.5-350M-GGUF) depuis Hugging Face, soit environ 220 Mo en plus du moteur [wllama](https://github.com/ngxson/wllama). Le fichier est vérifié puis conservé en cache si le navigateur le permet.
-- Le micro nécessite une autorisation et charge la reconnaissance vocale en français. Pour lire une réponse inédite, le navigateur charge aussi la voix synthétique. [Crédits des composants vocaux](assets/voix/CREDITS.txt).
-- Le modèle traite les questions sur l’appareil du visiteur. La conversation reste en mémoire et l’onglet retient le dernier sujet pour proposer de le reprendre. Le bouton de réinitialisation efface ce contexte.
-- Si l’appareil manque de ressources ou si le téléchargement échoue, le guide reste disponible. Les visiteurs peuvent aussi préparer un message à copier dans LinkedIn ou appeler directement.
+1. **IA du navigateur** utilise l’[API Prompt](https://developer.chrome.com/docs/ai/prompt-api) uniquement si le navigateur indique qu’un modèle est déjà disponible pour le français en entrée et en sortie.
+2. **IA locale** relit la copie de LFM2.5-350M conservée par une ancienne version du site si elle existe encore. Le moteur vérifie l’intégrité du fichier avant de l’utiliser avec [wllama](https://github.com/ngxson/wllama). Aucun accès à un serveur de modèles n’est nécessaire.
+3. **Guide du portfolio** associe un petit réseau de neurones local de classification aux fiches des services et des formations. Il peut adapter des exercices à un objectif. Il ne dispose pas d’un grand modèle de langage et ses réponses restent plus limitées.
+
+Les informations de contact et les tarifs viennent du guide. Les exemples générés peuvent contenir des erreurs. La discussion reste en mémoire. L’onglet retient le dernier sujet pour proposer de le reprendre, et la réinitialisation efface ce contexte.
+
+La voix reste facultative. Le micro nécessite une autorisation et charge la reconnaissance du français. Pour lire une réponse inédite, le navigateur peut charger la voix synthétique. Voir les [crédits des composants vocaux](assets/voix/CREDITS.txt).
 
 ## Publication
 

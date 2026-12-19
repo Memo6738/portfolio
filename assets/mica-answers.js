@@ -283,7 +283,7 @@ export function conversationAnswer(input,context={},previous){
   if(result.text.startsWith('Mehmet propose sept formations')||result.text.startsWith('Partons d’une tâche'))return line('choose',result);
   if(result.text.startsWith('Mehmet forme à l’IA')||result.text.startsWith('Mehmet est formateur IA'))return line('service',result);
   if(result.text.startsWith('Mehmet travaille sur devis'))return line('price',result,'contact');
-  if(result.text.startsWith('La rubrique Contact'))return line('contact',result);
+  if(result.text===conversationLines.contact)return line('contact',result);
   if(result.text.startsWith('Je n’ai pas trouvé'))return line('retry',result);
   if(tools.includes(key)&&result.text.startsWith('Je vous propose '+names[key]+' pour '))return line(key,result,'example');
   if(key==='auto'&&result.text===descriptions.auto)return line('auto',result,'learn');
