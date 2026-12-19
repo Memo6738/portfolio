@@ -1,0 +1,25 @@
+Voix française de Mica
+
+Les phrases du portfolio sont synthétisées hors ligne avec Kokoro-82M v1.0, de hexgrad, au format ONNX. La voix de Mica associe deux timbres du modèle, ff_siwis à 70 % et af_heart à 30 %. Les durées phonétiques sont extraites du modèle lors de la synthèse. Le site distribue les extraits MP3 avec leurs repères et, pour les réponses générées, le modèle quantifié Kokoro v1.0 sous licence Apache 2.0. Le fichier kokoro-q8.bin expose en plus la durée des phonèmes pour animer la bouche de Mica.
+https://huggingface.co/hexgrad/Kokoro-82M
+https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+
+Corpus d’apprentissage du timbre français
+Junichi Yamagishi, Pierre-Edouard Honnet, Philip Garner et Alexandros Lazaridis, The SIWIS French Speech Synthesis Database, 2016, University of Edinburgh, publié en 2017.
+https://datashare.ed.ac.uk/handle/10283/2353
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Reconnaissance locale du français
+Vosk Browser 0.0.8, Ciaran O’Reilly, distribué sans modification.
+https://github.com/ccoreilly/vosk-browser
+Vosk, modèle vosk-model-small-fr-0.22, Alpha Cephei. L’archive ZIP est reconditionnée au format tar.gz sous le nom vosk-fr-022.bin, sans changement des paramètres du modèle.
+https://alphacephei.com/vosk/models
+Ces deux composants sont fournis sous licence Apache 2.0, reproduite dans ../vendor/vosk-LICENSE.txt.
+
+Synthèse dynamique dans le navigateur
+ONNX Runtime Web 1.22.0 (Microsoft, MIT). Licence dans ../vendor/speech/onnxruntime-LICENSE.txt.
+https://github.com/microsoft/onnxruntime/tree/v1.22.0
+espeak-phonemizer 0.2.0 et eSpeak NG (GPLv3). Composants inchangés. Versions, notices et instructions de compilation dans ../vendor/speech/espeak-phonemizer/.
+https://www.npmjs.com/package/espeak-phonemizer/v/0.2.0
+https://github.com/espeak-ng/espeak-ng/tree/724808c

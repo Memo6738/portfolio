@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Formation n8n personnalisée — Mehmet Can Aslan</title>
+  <meta name="description" content="Formation n8n personnalisée pour relier vos applications, adapter des workflows existants et intégrer une IA aux étapes qui le nécessitent.">
+  <meta name="theme-color" content="#06121e">
+  <link rel="canonical" href="https://memo6738.github.io/portfolio/formations/n8n/">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+  <script type="importmap">{"imports":{"three":"../../assets/vendor/three.module.min.js"}}</script>
+  <script defer src="../../assets/marks.js"></script>
+  <script type="module" src="../../assets/scenes.js?v=voix"></script>
+  <link rel="stylesheet" href="../../assets/formations.css">
+  <script src="../../assets/contact.js?v=gh" defer></script>
+  <link rel="stylesheet" href="../../assets/mica.css?v=generatif">
+  <script type="module" src="../../assets/mica.js?v=generatif"></script>
+</head>
+<body class="course" style="--tool-color: #ff9da9">
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="course-header">
+    <div class="wrap">
+      <a class="brand" href="../../index.html" aria-label="Mehmet Can Aslan, accueil"><span class="brand-symbol" aria-hidden="true">MCA</span><span class="brand-name">Mehmet Can Aslan</span></a>
+      <a class="radar-back" href="../../index.html#n8n"><span aria-hidden="true">←</span> Retour au radar</a>
+    </div>
+  </header>
+  <main class="wrap" id="contenu">
+    <section class="course-opening" aria-labelledby="titre">
+      <div>
+        <p class="course-kicker"><span aria-hidden="true"></span>Formation n8n</p>
+        <h1 id="titre">Relier vos outils et automatiser vos tâches</h1>
+        <p class="course-intro">n8n relie vos applications pour leur faire exécuter des tâches qui se répètent. À l’écran, vous assemblez les étapes et choisissez ce qui les déclenche. Une inscription peut mettre à jour un tableau, un changement de statut peut créer une tâche et, chaque vendredi, votre équipe peut recevoir le récapitulatif de la semaine. Cet enchaînement s’appelle un workflow.</p>
+        <p class="course-outcome">Vous pouvez partir d’un modèle déjà prêt ou dessiner votre propre parcours. Nous apprenons à suivre les données d’une étape à la suivante, à ajouter une règle de décision et à tester ce qui se passe si une information manque. Une IA comme Claude peut intervenir lorsqu’il faut interpréter un texte ou préparer un brouillon.</p>
+        <a class="button primary" href="#demande">Parler de mon objectif <span>↓</span></a>
+      </div>
+      <div class="course-orb" data-tool="n8n" aria-hidden="true">
+        <div class="course-rings"></div>
+        <canvas></canvas>
+      </div>
+    </section>
+    <section class="course-uses" aria-labelledby="possibilites">
+        <h2 id="possibilites">Que faire avec n8n ?</h2>
+        <dl>
+          <div>
+            <dt>Relier les applications</dt>
+            <dd>Transférez les informations d’un formulaire vers votre tableau de suivi sans les ressaisir. Choisissez précisément quelles colonnes remplir.</dd>
+          </div>
+          <div>
+            <dt>Planifier des tâches récurrentes</dt>
+            <dd>Rassemblez des échéances chaque semaine, préparez un récapitulatif ou créez une tâche quand un nouveau dossier arrive.</dd>
+          </div>
+          <div>
+            <dt>Adapter un modèle existant</dt>
+            <dd>Prenez un workflow de la bibliothèque n8n, repérez son déclencheur et remplacez les étapes ou les services qui ne correspondent pas à votre usage.</dd>
+          </div>
+          <div>
+            <dt>Ajouter une étape d’IA</dt>
+            <dd>Faites résumer ou classer une demande par un modèle connecté. Prévoyez une validation humaine avant toute action qui engage votre activité.</dd>
+          </div>
+          <div>
+            <dt>Gérer les imprévus</dt>
+            <dd>Testez une donnée manquante ou un doublon. Consultez le détail de l’exécution pour retrouver l’étape à corriger et décider comment reprendre.</dd>
+          </div>
+        </dl>
+    </section>
+    <section class="course-audiences" aria-labelledby="usages">
+      <h2 id="usages">Et pour vous ?</h2>
+      <div class="audience-grid">
+        <article>
+          <p>Professionnels</p>
+          <h3>Suivre vos prospects</h3>
+          <p>À chaque demande reçue, créez une fiche et une tâche de suivi. Testez le traitement de deux inscriptions identiques.</p>
+        </article>
+        <article>
+          <p>Particuliers</p>
+          <h3>Préparer vos sorties</h3>
+          <p>Rassemblez les dates publiées par vos associations préférées dans un tableau. Choisissez celles à ajouter à votre calendrier.</p>
+        </article>
+        <article>
+          <p>Étudiants</p>
+          <h3>Organiser un projet de groupe</h3>
+          <p>À chaque nouveau sujet proposé dans un formulaire, ajoutez une ligne au planning et attribuez une tâche au binôme concerné.</p>
+        </article>
+      </div>
+      <details class="work-sample">
+        <summary><span>Exemple d’atelier</span><strong>Des inscriptions au tableau de suivi</strong></summary>
+        <div class="sample-sheet">
+          <h3>Le suivi d’un atelier</h3>
+          <dl>
+            <div><dt>Recevoir une inscription</dt><dd>Un formulaire d’essai fournit une adresse fictive et la date de l’atelier choisi.</dd></div>
+            <div><dt>Mettre à jour le tableau</dt><dd>Le workflow recherche cette adresse pour cet atelier. S’il trouve déjà une inscription, il la met à jour. Sinon, il ajoute une ligne.</dd></div>
+            <div><dt>Vérifier le résultat</dt><dd>Rejouez deux fois la même inscription. Le tableau doit contenir une seule ligne. Retirez ensuite la date et prévoyez un chemin pour les demandes incomplètes.</dd></div>
+          </dl>
+        </div>
+        <p class="sample-check">L’exercice fonctionne avec des règles simples. Pour utiliser vos applications ensuite, nous vérifions les accès nécessaires et les éventuels frais des services choisis.</p>
+      </details>
+    </section>
+    <section class="course-enquiry" aria-labelledby="demande">
+      <p class="course-kicker">Votre formation sur devis</p>
+      <h2 id="demande">Quelle tâche répétez-vous le plus souvent ?</h2>
+      <p>Décrivez-moi votre objectif sur LinkedIn ou appelez-moi au <a href="tel:+33660827913">06 60 82 79 13</a>. Nous conviendrons du contenu, de la durée et du tarif avant toute réservation.</p>
+      <details class="enquiry-disclosure">
+        <summary>Demander un devis <span aria-hidden="true"></span></summary>
+        <form id="contact-form" class="contact-form" method="dialog">
+
+          <input type="hidden" name="besoin" value="Formation n8n personnalisée">
+
+          <h3>Votre demande pour n8n</h3>
+          <div>
+            <label for="nom">Votre nom<input id="nom" name="nom" autocomplete="name" required maxlength="120"></label>
+
+          </div>
+          <label for="message">Qu’aimeriez-vous apprendre ?<textarea id="message" name="message" rows="3" required maxlength="5000" placeholder="Par exemple, relier mon formulaire d’inscription à mon tableau de suivi."></textarea></label>
+          <button type="submit" class="button primary">Copier ma demande <span aria-hidden="true">→</span></button>
+          <p class="form-note">Copiez votre message, puis collez-le dans LinkedIn pour me l’envoyer.</p>
+          <p id="form-status" role="status"></p>
+          <a id="linkedin-draft" class="text-link" href="https://www.linkedin.com/in/mehmet-can-aslan-993233348" target="_blank" rel="noopener noreferrer">Ouvrir mon profil LinkedIn <span aria-hidden="true">↗</span></a>
+        </form>
+      </details>
+    </section>
+  </main>
+  <footer class="course-footer wrap">
+    <p>Mehmet Can Aslan · Formateur freelance</p>
+    <div><a href="https://docs.n8n.io/">Découvrir la documentation de n8n <span aria-hidden="true">↗</span></a>
+      <a href="https://n8n.io/workflows/">Explorer les modèles n8n <span aria-hidden="true">↗</span></a></div>
+  </footer>
+</body>
+</html>
