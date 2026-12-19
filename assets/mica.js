@@ -1,7 +1,7 @@
 import {answer,names,tools,conversationAnswer} from './mica-answers.js?v=generatif';
 import {createVoice} from './mica-voice.js?v=generatif';
 
-import {brain} from './mica-intelligence.js?v=generatif';
+import {brain} from './mica-intelligence.js?v=atelier-2';
 const root=new URL('../',import.meta.url);
 const course=document.querySelector('.course-orb')?.dataset.tool;
 const portfolio=document.body.classList.contains('portfolio');
