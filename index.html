@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mehmet Can Aslan — Formateur IA et technicien informatique en Alsace</title>
-  <meta name="description" content="Freelance à Bischwiller : dépannage informatique, réseaux, sites web, marketing digital, formation et apport d’affaires. Parlons simplement de votre projet.">
+  <meta name="description" content="Mehmet Can Aslan, formateur IA et technicien informatique en Alsace. Explorez sept formations, testez un atelier ou parlez-moi de votre projet.">
   <meta name="theme-color" content="#06121e">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Mehmet Can Aslan — Formateur IA et technicien informatique">
@@ -17,20 +17,20 @@
   <link rel="canonical" href="https://memo6738.github.io/portfolio/">
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="preload" href="assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=studio">
-  <link rel="stylesheet" href="assets/radar.css">
-  <link rel="stylesheet" href="assets/atelier.css">
+  <link rel="stylesheet" href="style.css?v=accueil-1">
+  <link rel="stylesheet" href="assets/radar.css?v=accueil-1">
+  <link rel="stylesheet" href="assets/atelier.css?v=accueil-1">
   <link rel="stylesheet" href="assets/gallery.css?v=galerie-2">
   <script type="importmap">{"imports":{"three":"./assets/vendor/three.module.min.js"}}</script>
   <script defer src="assets/marks.js"></script>
-  <script defer src="script.js?v=studio"></script>
+  <script defer src="script.js?v=accueil-1"></script>
   <script defer src="assets/contact.js"></script>
-  <script defer src="assets/atelier.js"></script>
-  <script defer src="assets/terminal.js"></script>
+  <script defer src="assets/atelier.js?v=accueil-1"></script>
+  <script defer src="assets/terminal.js?v=accueil-1"></script>
   <script defer src="assets/gallery.js?v=galerie-2"></script>
   <script type="module" src="assets/scenes.js?v=galerie-2"></script>
   <link rel="stylesheet" href="assets/mica.css?v=conversation-1">
-  <script type="module" src="assets/mica.js?v=galerie-1"></script>
+  <script type="module" src="assets/mica.js?v=accueil-1"></script>
 </head>
 <body class="portfolio">
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -39,7 +39,7 @@
       <a class="brand-symbol" href="#accueil" aria-label="Mehmet Can Aslan, accueil">MCA</a>
       <nav id="menu" aria-label="Navigation principale">
         <a href="#formations">Formations</a><a href="#services">Services</a>
-        <a href="#realisations">Réalisations</a><a href="#reseau">Réseau</a><a href="#apropos">Parcours</a>
+        <a href="#realisations">Réalisations</a><a href="#reseau">Réseau</a><a href="#apropos">Parcours et CV</a>
       </nav>
       <div class="utilities">
         <button type="button" class="snd" id="snd" aria-pressed="false" aria-label="Son d’ambiance"><b class="eq"><i></i><i></i><i></i><i></i></b><span>Son</span></button>
@@ -53,14 +53,17 @@
     <section id="formations" aria-label="Mehmet Can Aslan et le radar des formations">
       <div class="pin wrap">
         <div class="intro">
-          <p class="eyebrow"><i></i> Freelance en Alsace</p>
-          <h1>Mehmet Can<br><em>Aslan<span>.</span></em></h1>
-          <p class="job">Formateur IA &amp; technicien informatique</p>
-          <p class="lead">Je construis vos outils et je vous apprends à les maîtriser, du premier prompt au réseau de votre entreprise.</p>
-          <div class="actions">
-            <button class="button primary" type="button" data-lab="prompt">Essayer un atelier <span>↗</span></button>
-            <a class="text-link" href="#services">Mes services <span>↓</span></a>
+          <div class="byline">
+            <span class="byline-name">Mehmet Can Aslan</span>
+            <span class="byline-location">Freelance en Alsace</span>
           </div>
+          <h1><em>Formateur IA</em> <br><span class="connector">&amp;</span> technicien <br>informatique<span class="period">.</span></h1>
+          <p class="lead">Je vous forme à l’IA en travaillant sur vos documents. J’automatise le suivi de vos demandes et je dépanne votre réseau.</p>
+          <div class="actions">
+            <a class="button primary" href="#services">Mes services <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a>
+            <button type="button" class="try-workshop" data-lab="prompt" aria-describedby="atelier-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 8.5v7l5.5-3.5Z"/></svg>Essayer un atelier</button>
+          </div>
+          <p id="atelier-hint" class="spoken">Apprenez à rédiger une consigne pour préparer une publication avec l’IA.</p>
         </div>
         <div class="radar-stage" role="toolbar" aria-label="Radar des formations IA" aria-description="Utilisez les flèches pour changer d’outil et la touche Tab pour accéder à sa formation. Échap rétablit l’accueil.">
           <div class="radar-grid" aria-hidden="true"></div>
@@ -77,15 +80,15 @@
               <div class="fp-slides" id="formation-detail" aria-live="polite" aria-atomic="true"></div>
               <div class="actions">
                 <a href="formations/chatgpt/">Explorer la formation <span aria-hidden="true">↗</span></a>
-                <button class="text-link back-profile" type="button">← Mon profil</button>
+                <button class="text-link back-profile" type="button">← Accueil</button>
               </div>
             </div>
             <p class="small">Atelier adapté à votre niveau, sur devis.</p>
           </div>
         </div>
         <div class="radar-help">
-          <span class="desktop-hint">Survolez un outil pour découvrir sa formation</span>
-          <span class="touch-hint">Touchez un outil pour découvrir sa formation</span>
+          <span class="desktop-hint">Survolez un outil pour voir l’atelier</span>
+          <span class="touch-hint">Touchez un outil pour voir l’atelier</span>
           <button type="button" id="pause" aria-label="Mettre les animations en pause" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10M11 3v10" stroke="currentColor" stroke-width="2"/></svg></button>
         </div>
         <noscript>Formations disponibles <a href="formations/chatgpt/">ChatGPT</a>, <a href="formations/claude/">Claude</a>, <a href="formations/gemini/">Gemini</a>, <a href="formations/mistral/">Mistral</a>, <a href="formations/perplexity/">Perplexity</a>, <a href="formations/copilot/">Copilot</a>, <a href="formations/n8n/">n8n</a>.</noscript>
@@ -95,50 +98,63 @@
       <div class="split">
         <div class="service-copy">
           <div class="service-heading">
-            <p class="eyebrow"><i></i> Freelance</p>
             <h2 id="service-title">Mes <em>services.</em></h2>
           </div>
           <div class="service-list">
-          <article class="service" id="s1">
-            <h3><button type="button" aria-controls="service-1" aria-expanded="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4M12 2v4M5 6h14a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2ZM8 11v3m8-3v3M1 10v5m22-5v5M9 22h6"/></svg><strong>Formation IA</strong><span aria-hidden="true"></span></button></h3>
-            <div id="service-1">
-              <h4 class="mobile-title">Formation IA</h4>
-              <p>Vous apportez une tâche que vous voulez savoir refaire. On la réalise ensemble, puis vous la reprenez seul, avec vos propres exemples.</p>
-              <div class="actions"><button type="button" class="text-link" data-lab="prompt">Essayer un atelier ↗</button><a class="text-link" href="#contact" data-service="Formation IA">Demander un devis ↗</a></div>
-            </div>
-          </article>
-          <article class="service" id="s2">
-            <h3><button type="button" aria-controls="service-2" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12H3m14-7h-3c-6 0-2 14-8 14H3m14 0h-2c-4 0-2-7-7-7M3 9a3 3 0 100 6 3 3 0 000-6Zm17-7a3 3 0 100 6 3 3 0 000-6Zm0 14a3 3 0 100 6 3 3 0 000-6Z"/></svg><strong>Automatisation</strong><span aria-hidden="true"></span></button></h3>
-            <div id="service-2" hidden>
-              <h4 class="mobile-title">Automatisation</h4>
-              <p>Je relie vos outils avec n8n. Une demande reçue peut alimenter votre tableau de suivi et préparer une réponse que vous validez avant l’envoi.</p>
-              <div class="actions"><button type="button" class="text-link" data-lab="workflow">Lancer la démo ↗</button><a class="text-link" href="#contact" data-service="Automatisation">Demander un devis ↗</a></div>
-            </div>
-          </article>
-          <article class="service" id="s3">
-            <h3><button type="button" aria-controls="service-3" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v6H7zM2 16h7v5H2zm13 0h7v5h-7zM12 9v4m-7 3v-3h14v3"/></svg><strong>Informatique et réseau</strong><span aria-hidden="true"></span></button></h3>
-            <div id="service-3" hidden>
-              <h4 class="mobile-title">Informatique et réseau</h4>
-              <p>Je dépanne vos postes et installe vos serveurs, votre Wi-Fi et vos caméras IP. Je vous explique aussi comment identifier une panne.</p>
-              <div class="actions"><a class="text-link" href="#reseau">Tester le réseau ↓</a><a class="text-link" href="#contact" data-service="Informatique et réseau">Demander un devis ↗</a></div>
-            </div>
-          </article>
-          <article class="service" id="s4">
-            <h3><button type="button" aria-controls="service-4" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M6 6.5h.2M9 6.5h.2M7 17v-2m4 2v-5m4 5v-3"/></svg><strong>Web et marketing digital</strong><span aria-hidden="true"></span></button></h3>
-            <div id="service-4" hidden>
-              <h4 class="mobile-title">Web et marketing digital</h4>
-              <p>Je crée votre site vitrine et votre identité visuelle. Je vous accompagne dans la création de contenus et la gestion de vos réseaux sociaux.</p>
-              <div class="actions"><a class="text-link" href="#contact" data-service="Web et marketing digital">Demander un devis ↗</a></div>
-            </div>
-          </article>
-          <article class="service" id="s5">
-            <h3><button type="button" aria-controls="service-5" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14a5 5 0 007 0l4-4a5 5 0 00-7-7l-2 2M15 10a5 5 0 00-7 0l-4 4a5 5 0 007 7l2-2"/></svg><strong>Apport d’affaires</strong><span aria-hidden="true"></span></button></h3>
-            <div id="service-5" hidden>
-              <h4 class="mobile-title">Apport d’affaires</h4>
-              <p>Vous cherchez un prestataire ou une opportunité commerciale ? Je précise le besoin avec vous et je vous présente un professionnel de mon réseau quand son expertise correspond.</p>
-              <div class="actions"><a class="text-link" href="#contact" data-service="Apport d’affaires">Demander un devis ↗</a></div>
-            </div>
-          </article>
+            <article class="service" id="s1">
+              <h3><button type="button" id="choose-1" aria-controls="service-1" aria-expanded="true" aria-label="Formation IA" data-short="Formation"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4M12 2v4M5 6h14a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2ZM8 11v3m8-3v3M1 10v5m22-5v5M9 22h6"/></svg><strong>Formation IA</strong><span aria-hidden="true"></span></button></h3>
+              <div id="service-1" aria-labelledby="choose-1">
+                <h4>Rédiger avec l’IA en gardant votre ton</h4>
+                <p>Prenez un e-mail que vous avez écrit. Je vous montre comment guider l’IA et vérifier sa réponse. Vous repartez avec une consigne réutilisable.</p>
+                <div class="actions">
+                  <a class="text-link request-link" href="#contact" data-service="Formation IA">Demander un devis <span aria-hidden="true">↗</span></a>
+                  <button class="text-link demo-link" type="button" data-lab="prompt">Essayer l’atelier <span aria-hidden="true">↗</span></button>
+                </div>
+              </div>
+            </article>
+            <article class="service" id="s2">
+              <h3><button type="button" id="choose-2" aria-controls="service-2" aria-expanded="false" aria-label="Automatisation" data-short="Automatiser"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12H3m14-7h-3c-6 0-2 14-8 14H3m14 0h-2c-4 0-2-7-7-7M3 9a3 3 0 100 6 3 3 0 000-6Zm17-7a3 3 0 100 6 3 3 0 000-6Zm0 14a3 3 0 100 6 3 3 0 000-6Z"/></svg><strong>Automatisation</strong><span aria-hidden="true"></span></button></h3>
+              <div id="service-2" aria-labelledby="choose-2" hidden>
+                <h4>Traiter vos demandes sans double saisie</h4>
+                <p>Avec n8n, je relie votre formulaire à votre tableau de suivi. Chaque demande peut ainsi créer une fiche et préparer un brouillon que vous validez avant l’envoi.</p>
+                <div class="actions">
+                  <a class="text-link request-link" href="#contact" data-service="Automatisation">Automatiser mon suivi <span aria-hidden="true">↗</span></a>
+                  <button class="text-link demo-link" type="button" data-lab="workflow">Tester le scénario <span aria-hidden="true">↗</span></button>
+                </div>
+              </div>
+            </article>
+            <article class="service" id="s3">
+              <h3><button type="button" id="choose-3" aria-controls="service-3" aria-expanded="false" aria-label="Dépannage et réseau" data-short="Réseau"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10v6H7zM2 16h7v5H2zm13 0h7v5h-7zM12 9v4m-7 3v-3h14v3"/></svg><strong>Dépannage et réseau</strong><span aria-hidden="true"></span></button></h3>
+              <div id="service-3" aria-labelledby="choose-3" hidden>
+                <h4>Retrouver une connexion fiable</h4>
+                <p>J’installe et je dépanne vos postes, serveurs, caméras IP et bornes Wi-Fi. Je vous montre comment repérer l’origine d’une coupure avant de redémarrer vos appareils.</p>
+                <div class="actions">
+                  <a class="text-link request-link" href="#contact" data-service="Informatique et réseau">Parler de mon réseau <span aria-hidden="true">↗</span></a>
+                  <button class="text-link demo-link" type="button" data-lab="network">Tester le diagnostic <span aria-hidden="true">↗</span></button>
+                </div>
+              </div>
+            </article>
+            <article class="service" id="s4">
+              <h3><button type="button" id="choose-4" aria-controls="service-4" aria-expanded="false" aria-label="Web et réseaux sociaux" data-short="Web"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M6 6.5h.2M9 6.5h.2M7 17v-2m4 2v-5m4 5v-3"/></svg><strong>Web et réseaux sociaux</strong><span aria-hidden="true"></span></button></h3>
+              <div id="service-4" aria-labelledby="choose-4" hidden>
+                <h4>Transformer une visite en prise de contact</h4>
+                <p>Je crée votre identité visuelle et votre site vitrine autour de vos offres. Je vous aide à préparer et publier des contenus cohérents sur vos réseaux sociaux.</p>
+                <div class="actions">
+                  <a class="text-link request-link" href="#contact" data-service="Web et marketing digital">Présenter mon projet <span aria-hidden="true">↗</span></a>
+                  <button class="text-link demo-link" type="button" data-lab="prompt">Préparer un post <span aria-hidden="true">↗</span></button>
+                </div>
+              </div>
+            </article>
+            <article class="service" id="s5">
+              <h3><button type="button" id="choose-5" aria-controls="service-5" aria-expanded="false" aria-label="Mise en relation" data-short="Partenaire"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14a5 5 0 007 0l4-4a5 5 0 00-7-7l-2 2M15 10a5 5 0 00-7 0l-4 4a5 5 0 007 7l2-2"/></svg><strong>Mise en relation</strong><span aria-hidden="true"></span></button></h3>
+              <div id="service-5" aria-labelledby="choose-5" hidden>
+                <h4>Trouver le bon prestataire</h4>
+                <p>Nous précisons ensemble votre besoin, votre budget et vos délais. Si je connais un professionnel qui peut vous aider, je vous propose de vous le présenter.</p>
+                <div class="actions">
+                  <a class="text-link request-link" href="#contact" data-service="Apport d’affaires">Présenter mon besoin <span aria-hidden="true">↗</span></a>
+                </div>
+              </div>
+            </article>
           </div>
         </div>
         <div class="showroom">

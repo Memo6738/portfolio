@@ -70,20 +70,20 @@
 
   // Chaque formation propose un geste que l’on peut essayer en atelier.
   const lessons = [
-    ['#76f5d6', 'Rédaction', 'Trouver le bon ton.',
-      'On part de votre brouillon. Vous précisez le public, le ton et le format, puis vous vérifiez ce que ChatGPT a changé.'],
-    ['#ffb48c', 'Analyse', 'Comparer deux devis.',
-      'Vous repérez les différences entre deux devis et demandez à Claude de citer le passage qui justifie chaque écart.'],
-    ['#a7b6ff', 'Image et texte', 'Lire un graphique.',
-      'Vous donnez un graphique à Gemini, puis vous comparez son explication aux chiffres pour repérer les erreurs.'],
-    ['#ffbf6b', 'Organisation', 'Organiser ses notes.',
-      'Vous transformez des notes de réunion en plan d’action. On vérifie ensemble les décisions, les délais et les points à éclaircir.'],
-    ['#74e6ef', 'Recherche', 'Remonter à la source.',
-      'Vous partez d’une affirmation. On retrouve les sources avec Perplexity et on vérifie ce qu’elles disent vraiment.'],
-    ['#8dc6ff', 'Bureautique', 'Vérifier une formule Excel.',
-      'Vous faites expliquer une formule à Copilot, puis vous la testez sur des valeurs simples pour contrôler le résultat.'],
-    ['#ff9da9', 'Automatisation', 'Préparer une réponse.',
-      'Vous reliez un formulaire à un brouillon d’e-mail. On ajoute une étape de validation pour que vous gardiez la main.']
+    ['#76f5d6', 'Rédaction', 'Faire connaître un concert.',
+      'Préparez une annonce, une invitation et un rappel. À chaque étape, vérifiez les dates et les tarifs avec le programme sous les yeux.'],
+    ['#ffb48c', 'Analyse', 'Comparer deux offres.',
+      'Placez les prestations, les prix et les délais dans un tableau. Retrouvez la source de chaque chiffre et signalez les informations manquantes.'],
+    ['#a7b6ff', 'Image et texte', 'Passer d’une affiche à un programme.',
+      'Extrayez les lieux et les horaires d’une affiche. Comparez le programme obtenu à l’original et repérez les lignes difficiles à lire.'],
+    ['#ffbf6b', 'Explication', 'Simplifier une notice technique.',
+      'Guidez un collègue pour installer une imprimante. Reformulez la notice en étapes courtes en conservant les avertissements du fabricant.'],
+    ['#74e6ef', 'Recherche', 'Choisir un lieu pour un atelier.',
+      'Comparez plusieurs lieux, puis vérifiez les capacités et les conditions d’accueil sur les sites des établissements.'],
+    ['#8dc6ff', 'Bureautique', 'Organiser le suivi d’une réunion.',
+      'Transformez les notes de réunion en liste de tâches. Vérifiez qui a accepté chaque action et quelles dates restent à confirmer.'],
+    ['#ff9da9', 'Automatisation', 'Suivre les inscriptions à un atelier.',
+      'Reliez un formulaire à un tableau de suivi. Testez le parcours avec des inscriptions fictives et vérifiez que les bonnes données arrivent.']
   ];
   const section = document.querySelector('#formations');
   const stage = section.querySelector('.radar-stage');
@@ -152,6 +152,7 @@
     cancelHover();
     if (i === current) return;
     if (current < 0) {
+      stations[0].button.tabIndex=-1;
       showPanel(true);
       bearing = i*360/count;
     }
@@ -183,10 +184,12 @@
   }
 
   const profile = section.querySelector('.intro'), details = section.querySelector('.course-card');
+  const smallScreen=matchMedia('(max-width:820px)');
+  smallScreen.addEventListener('change',()=>showPanel(current>=0));
   function showPanel(open) {
-    profile.inert = open;
+    profile.inert = open && !smallScreen.matches;
     details.inert = !open;
-    profile.setAttribute('aria-hidden',String(open));
+    profile.setAttribute('aria-hidden',String(profile.inert));
     details.setAttribute('aria-hidden',String(!open));
   }
   function home() {
@@ -208,7 +211,7 @@
   }
   stations[0].button.tabIndex=0;
   stage.dataset.selected='-1';
-  const reset = () => { home(); profile.querySelector('button').focus({preventScroll:true}); };
+  const reset = () => { home(); profile.querySelector('a').focus({preventScroll:true}); };
   section.querySelector('.back-profile').onclick=reset;
   section.addEventListener('keydown',e=>{ if(e.key==='Escape')reset(); });
   document.querySelectorAll('a[href="#accueil"]').forEach(a=>a.addEventListener('click',home));
@@ -218,7 +221,10 @@
     if (found >= 0) {select(found); window.scrollTo(0,0);}
     else if (key==='accueil') home();
     else if ((key==='formations'||key==='radar') && current<0) select(0);
-    else if (/^s[1-5]$/.test(key)) openService($(key));
+    else if (/^s[1-5]$/.test(key)) {
+      openService($(key));
+      if(smallScreen.matches)$('services').scrollIntoView({behavior:'instant'});
+    }
   }
   document.querySelector('a[href="#formations"]').addEventListener('click',()=>select(current<0?0:current));
   const pause = $('pause');
@@ -230,6 +236,22 @@
     document.body.classList.toggle('paused',MCA.paused);
   };
   const nav = document.querySelector('.mast'), menuButton=nav.querySelector('.hamburger');
+  const menuLinks=[...nav.querySelectorAll('#menu a')];
+  const currentSection=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+      const a=menuLinks.find(link=>link.hash==='#'+entry.target.id);
+      if(!a)continue;
+      if(entry.isIntersecting)a.setAttribute('aria-current','location');
+      else a.removeAttribute('aria-current');
+    }
+  },{rootMargin:'-42% 0px -52% 0px'});
+  menuLinks.forEach(link=>currentSection.observe(document.getElementById(link.hash.slice(1))));
+  function arrangeSound(){
+    if(smallScreen.matches) $('menu').append($('snd'));
+    else document.querySelector('.nav-contact').before($('snd'));
+  }
+  smallScreen.addEventListener('change',arrangeSound);
+  arrangeSound();
   function menu(open) {
     nav.classList.toggle('menu-open',open);
     menuButton.setAttribute('aria-expanded',String(open));
@@ -246,18 +268,32 @@
   const spectrum=['#76f5d6','#ff939f','#76cfff','#c8aeff','#ffd17a'];
   MCA.service=0;
   function openService(item) {
+    if(!item||!item.lastElementChild.hidden)return;
     for(const s of services) {
-      s.querySelector('button').setAttribute('aria-expanded',String(s===item));
+      const trigger=s.querySelector('h3 button');
+      trigger.setAttribute('aria-expanded',String(s===item));
+      trigger.setAttribute('aria-disabled',String(s===item));
       s.lastElementChild.hidden=s!==item;
     }
-    if(item) {
-      MCA.service=services.indexOf(item);
-      $('model-name').textContent=item.querySelector('strong').textContent;
-      $('services').style.setProperty('--tone',spectrum[MCA.service]);
-    }
+    MCA.service=services.indexOf(item);
+    $('model-name').textContent=item.querySelector('strong').textContent;
+    $('services').style.setProperty('--tone',spectrum[MCA.service]);
     if (MCA.sfx?.on) MCA.sfx.tick();
   }
-  services.forEach(s=>s.querySelector('button').onclick=()=>openService(s.lastElementChild.hidden||innerWidth<=820?s:null));
+  services.forEach((s,i)=>{
+    const button=s.querySelector('h3 button');
+    button.setAttribute('aria-disabled',String(!s.lastElementChild.hidden));
+    button.onclick=()=>openService(s);
+    button.onkeydown=e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey)return;
+      const next={ArrowDown:i+1,ArrowRight:i+1,ArrowUp:i-1,ArrowLeft:i-1,Home:0,End:services.length-1};
+      if(!Object.hasOwn(next,e.key))return;
+      e.preventDefault();
+      const choice=services[(next[e.key]+services.length)%services.length];
+      openService(choice);
+      choice.querySelector('button').focus();
+    };
+  });
   const moveModel=step=>openService(services[(MCA.service+step+services.length)%services.length]);
   showroom.querySelector('.prev-model').onclick=()=>moveModel(-1);
   showroom.querySelector('.next-model').onclick=()=>moveModel(1);
@@ -266,20 +302,21 @@
       e.preventDefault();moveModel(e.key==='ArrowRight'?1:-1);
     }
   };
-  matchMedia('(max-width:820px)').addEventListener('change',e=>{
-    if(e.matches&&services[MCA.service].lastElementChild.hidden)moveModel(0);
-  });
   $('core-toggle').onclick=()=>{
     MCA.coreExpanded=!MCA.coreExpanded;
     $('core-toggle').setAttribute('aria-pressed',String(MCA.coreExpanded));
     document.querySelector('.core-label').textContent=MCA.coreExpanded?'Réassembler':'Vue éclatée';
     if(MCA.sfx.on) MCA.sfx.data();
   };
-  document.querySelectorAll('a[href="#contact"]').forEach(a=>a.addEventListener('click',()=>{
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a[href="#contact"]');
+    if(!a||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    // Mica remplit lui-même le formulaire quand il intercepte la navigation.
+    if(e.defaultPrevented && !a.hasAttribute('data-service'))return;
     $('besoin').value=a.dataset.service||'';
     $('selected-service').textContent=$('besoin').value;
     $('selected-service').hidden=!$('besoin').value;
-  }));
+  });
   $('year').textContent = new Date().getFullYear();
   addEventListener('hashchange',deepLink);
   deepLink();

@@ -58,6 +58,18 @@ panel.innerHTML=`<div class="mica-shell">
   </div>
 </div>`;
 document.body.append(entry,panel);
+// Sur téléphone, Mica garde sa place dans l’en-tête, hors des zones de lecture.
+const mobileBar = portfolio && document.querySelector('.topbar .utilities');
+if(mobileBar){
+  const narrow = matchMedia('(max-width:820px)');
+  function placeAssistant(){
+    if(narrow.matches) mobileBar.prepend(entry);
+    else panel.before(entry);
+    entry.style.removeProperty('--lift');
+  }
+  narrow.addEventListener('change',placeAssistant);
+  placeAssistant();
+}
 
 const feed=own('feed'),input=own('input'),face=own('face'),send=own('send');
 if(innerWidth<=640){input.autofocus=false;feed.autofocus=true;}
@@ -544,7 +556,7 @@ window.addEventListener('pageshow',()=>{if(panel.open)closePanel();});
 // Si un bouton ou un champ occupe le coin de l’écran, placer Mica juste au-dessus.
 let settle=0;
 function avoidControls(){
-  if(panel.open||document.hidden)return;
+  if(panel.open||document.hidden||entry.parentElement===mobileBar)return;
   const x=entry.offsetLeft,y=entry.offsetTop,h=entry.offsetHeight;
   const blockers=[];
   const controls=document.querySelectorAll('main :is(a,button,input,textarea,summary),footer a');

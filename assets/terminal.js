@@ -85,7 +85,14 @@
   T.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   T.addEventListener('click', e => {
     const b = e.target.closest('[data-cmd]'); if (b) { run(b.dataset.cmd); return input.focus({ preventScroll: true }); }
-    const g = e.target.closest('[data-go]'); if (g) { close(); return go(g.dataset.go); }
+    const g = e.target.closest('[data-go]'); if (g) {
+      close();
+      if(/^#s[1-5]$/.test(g.dataset.go)){
+        $(g.dataset.go+' h3 button').click();
+        return go('#services');
+      }
+      return go(g.dataset.go);
+    }
     if (!e.target.closest('a, button') && getSelection().isCollapsed) input.focus({ preventScroll: true });
   });
   T.addEventListener('pointerenter', () => document.documentElement.classList.add('term-hover'));
@@ -95,25 +102,30 @@
   const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'term-open'; tb.dataset.cur = 'Ouvrir';
   tb.setAttribute('aria-label', 'Ouvrir le terminal (touche ²)'); tb.innerHTML = '<b>&gt;_</b><span>Terminal</span>';
   tb.onclick = () => (T.hidden ? openT() : close());
-  $('#snd')?.before(tb);
+  const mobileBar=matchMedia('(max-width:820px)');
+  function placeTerminal(){
+    if(mobileBar.matches)$('#menu').append(tb);
+    else $('#snd').before(tb);
+  }
+  mobileBar.addEventListener('change',placeTerminal);
+  placeTerminal();
 
   /* 3. Atelier : les notions acquises se comptent, et la mini-formation se termine par un bilan */
   const dlg = $('.xp-dialog');
   if (dlg) {
-    const got = new Set(), score = document.createElement('span'); score.className = 'xp-score'; score.textContent = 'Notions acquises : 0/3';
+    const got = new Set(), score = document.createElement('span'); score.className = 'xp-score'; score.textContent = 'Exercices terminés 0/3';
     dlg.querySelector('.xp-top')?.firstElementChild?.after(score);
     const done = document.createElement('div'); done.className = 'xp-done'; done.hidden = true; done.setAttribute('role', 'status');
-    done.innerHTML = '<b>Mini-formation terminée : 3 notions acquises.</b><span>Cadrer une demande, isoler une panne, automatiser sans perdre le contrôle. C\'est ainsi que je forme : du concret, une méthode, et vous aux commandes.</span><a href="#contact">Réserver une vraie formation →</a>';
-    dlg.querySelector('.xp-shell')?.append(done);
+    done.innerHTML = '<b>Vous avez terminé les trois exercices.</b><span>Vous avez précisé une consigne, isolé une panne et testé une automatisation. On peut travailler ensemble sur vos propres cas.</span>';
+    dlg.querySelector('.xp-bottom')?.before(done);
     const check = () => {
       if (dlg.querySelectorAll('.xp-chip[aria-pressed="true"]').length === 4) got.add('prompt');
       if (dlg.querySelector('#xp-camera.active')) got.add('network');
       const st = [...dlg.querySelectorAll('.xp-step')]; if (st.length && st.every(s => s.classList.contains('done'))) got.add('workflow');
       got.forEach(m => { const t = dlg.querySelector('#xp-tab-' + m); if (t && !t.classList.contains('xp-got')) t.classList.add('xp-got'); });
-      const txt = 'Notions acquises : ' + got.size + '/3'; if (score.textContent !== txt) score.textContent = txt;
+      const txt = 'Exercices terminés ' + got.size + '/3'; if (score.textContent !== txt) score.textContent = txt;
       if (got.size === 3 && done.hidden) { done.hidden = false; if (window.MCA?.sfx?.on) MCA.sfx.ping(2, 1); }
     };
     new MutationObserver(check).observe(dlg, { subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'class'] });
-    done.querySelector('a').onclick = e => { e.preventDefault(); dlg.close(); requestAnimationFrame(() => go('#contact')); };
   }
 })();
