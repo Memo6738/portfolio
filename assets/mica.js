@@ -1,8 +1,8 @@
-import {lessonTitle} from './mica-lessons.js?v=mobile-1';
-import {answer,names,tools,conversationAnswer} from './mica-answers.js?v=mobile-1';
-import {createVoice,mobile} from './mica-voice.js?v=mobile-1';
+import {lessonTitle} from './mica-lessons.js?v=conversation-1';
+import {answer,names,tools,conversationAnswer} from './mica-answers.js?v=conversation-1';
+import {createVoice,mobile} from './mica-voice.js?v=conversation-1';
 
-import {brain} from './mica-intelligence.js?v=mobile-1';
+import {brain} from './mica-intelligence.js?v=conversation-1';
 const root=new URL('../',import.meta.url);
 const course=document.querySelector('.course-orb')?.dataset.tool;
 const portfolio=document.body.classList.contains('portfolio');
@@ -190,8 +190,8 @@ function intro(){
   const focus=courseTopic();
   const selected=['training','auto','network','web','business'][window.MCA?.service||0];
   const pages={
-    home:['Créer mon parcours','Quelle formation choisir ?','Quels services ?','Contacter Mehmet','Quel tarif ?'],
-    formations:['Créer mon parcours','Quelle formation choisir ?','Quels services ?','Je débute en IA','Quel tarif ?'],
+    home:['On en parle ?','Créer mon parcours','Quelle formation choisir ?','Quels services ?','Contacter Mehmet','Quel tarif ?'],
+    formations:['On en parle ?','Créer mon parcours','Quelle formation choisir ?','Quels services ?','Je débute en IA','Quel tarif ?'],
     services:['Quels services ?','Quel tarif ?','Demander un devis'],
     reseau:['Tester le réseau','Dépannage informatique','Demander un devis'],
     apropos:['Quel est son parcours ?','Consulter le CV','Contacter Mehmet'],
@@ -209,6 +209,9 @@ function intro(){
     key='network';text='Vous avez une panne à résoudre ou vous voulez comprendre le réseau ? Je peux vous expliquer les interventions de Mehmet et son simulateur.';
   }else if(section==='apropos')text='Vous voulez en savoir plus sur Mehmet ? Je peux vous présenter son parcours et ses activités.';
   else if(section==='contact')text='Je peux vous aider à préciser votre besoin. Vous pouvez appeler Mehmet ou lui envoyer votre message sur LinkedIn.';
+  if(mobile&&!key&&(section==='home'||section==='formations')){
+    text='Salut, moi c’est Mica ! Dis-moi ce que tu veux faire. On peut écrire un message, choisir une formation ou parler de ton projet.';
+  }
   context={key};
   feed.replaceChildren();
   addBot({text,links:[],chips,launch:true});feed.scrollTop=0;greeting=true;
@@ -438,7 +441,7 @@ async function ask(raw,spoken=false,fromLink=false){
   try{
     if(backup.end)response=backup;
     else if(repeat)response={...lastReply,context:lastReply.context||context,end:false};
-    else response=await intelligence.ask(q,context,controller.signal,backup);
+    else response=await intelligence.ask(q,context,controller.signal,backup,spoken);
   }catch{unavailable=true;}
   clearTimeout(slow);
   if(controller.signal.aborted||turn!==request||pending!==controller)return;
@@ -516,7 +519,7 @@ function closePanel(){
 updateVoice('idle');
 entry.onclick=openPanel;own('close').onclick=closePanel;
 const launchMode=new URLSearchParams(location.search).get('mica');
-if(['1','ateliers','parcours'].includes(launchMode)){
+if(['1','ateliers','parcours','discussion'].includes(launchMode)){
   window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{
     if(panel.open)return;
     openPanel();
@@ -524,7 +527,7 @@ if(['1','ateliers','parcours'].includes(launchMode)){
       panel.classList.remove('mica-welcome');
       feed.replaceChildren();
       greeting=false;
-      void ask(launchMode==='ateliers'?lessonTitle:'Créer mon parcours',false,true);
+      void ask(launchMode==='ateliers'?lessonTitle:launchMode==='discussion'?'Salut Mica !':'Créer mon parcours',false,true);
     }
   }),{once:true});
 }

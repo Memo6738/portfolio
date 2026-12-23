@@ -1,4 +1,4 @@
-import {card,classify,mentions,names,normalize,tools} from './mica-answers.js?v=mobile-1';
+import {card,classify,mentions,names,normalize,tools} from './mica-answers.js?v=conversation-1';
 
 // Un parcours ne contient que des identifiants du catalogue et un indice de lecture.
 const start='Créer mon parcours',next='Étape suivante',recap='Mon récapitulatif',first='Par quoi commencer ?';
