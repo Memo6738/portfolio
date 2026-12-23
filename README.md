@@ -6,6 +6,10 @@ Le radar donne accès à sept formations en IA et en automatisation. Le simulate
 
 ## Mica
 
+[Essayer les sept mini-ateliers](https://memo6738.github.io/portfolio/?mica=ateliers)
+
+Chaque défi part d’une situation fictive. Choisissez une réponse pour obtenir une explication et un prompt à copier, ou un scénario pour n8n. La progression reste en mémoire sur la page en cours et se remet à zéro avec « Nouvelle discussion ». Mica peut également adapter un exercice au métier et à l’objectif mentionnés dans la conversation.
+
 Mica traite les questions sur l’appareil du visiteur. Il choisit le moteur automatiquement à l’ouverture du chat. Le site ne demande aucune clé d’API et ne lance aucun téléchargement de modèle de langage.
 
 1. **IA du navigateur** utilise l’[API Prompt](https://developer.chrome.com/docs/ai/prompt-api) uniquement si le navigateur indique qu’un modèle est déjà disponible pour le français en entrée et en sortie.

@@ -263,3 +263,103 @@ html:has(#mica-panel[open]){overflow:hidden}
 .mica-backup-note{display:block;color:#ffdaa4;font:400 12px/1.5 Geist,Arial,sans-serif;margin:0 0 6px}
 #mica-panel .mica-thinking p{font-size:13px;letter-spacing:.02em}
 @container (height < 510px){.mica-privacy{margin:2px 6px 0;font-size:10px}}
+
+/* Mica · échanges et ateliers */
+#mica-panel{--aqua:#85f8dd;--pane:#0a1e2e;--soft:#aed0e3;
+  background:radial-gradient(ellipse at 86% 0%,#16374d,transparent 58%),linear-gradient(155deg,#0c2739,#071927 55%,#081d2b)}
+@media(min-width:541px){
+  #mica-panel{width:min(442px,calc(100vw - 42px));height:min(746px,calc(var(--mica-available,100dvh) - 48px));border-radius:29px}
+}
+#mica-panel .mica-head{border-color:#b3edff1a}
+#mica-panel button:focus-visible,#mica-panel a:focus-visible{outline:2px solid var(--aqua);outline-offset:2px}
+#mica-panel .mica-choice:focus:not(:focus-visible){outline:none}
+#mica-panel .mica-line{animation:mica-line .2s ease-out}
+#mica-panel .mica-opening{width:100%;max-width:none;animation:none;margin:0}
+#mica-panel .mica-opening p{background:transparent;padding:0 3px 14px;font-size:15px;line-height:1.45;color:#e5f4fc}
+.mica-lab-open,.mica-choice,.mica-example-head,.mica-copy,.mica-category,.mica-progress{display:flex;align-items:center}
+.mica-lab-open{
+  isolation:isolate;position:relative;overflow:hidden;text-align:left;width:100%;gap:13px;
+  padding:13px 15px 13px 13px;border:1px solid #68e4d169;border-radius:17px;color:#edfffb;
+  background:linear-gradient(112deg,#105251,#113744 68%,#144a53);
+  box-shadow:inset 0 1px 0 #cafbf00e,0 6px 23px #01132144;transition:border-color .22s}
+.mica-lab-open::before{content:'';position:absolute;inset:0;z-index:-1;
+  background:repeating-radial-gradient(circle at 102% 123%,transparent 0 6px,#b8fff532 6.5px 7px,transparent 7.5px 11px);
+  mask-image:linear-gradient(to left,#000,transparent 43%)}
+.mica-lens{width:43px;aspect-ratio:1;flex:none;display:grid;place-items:center;
+  position:relative;border-radius:50%;border:1px solid #adfff082;background:#6cffe217;color:var(--aqua)}
+.mica-lens::after{content:'';width:5px;height:5px;background:#a2ffe4;box-shadow:0 0 10px 1px #5effc3;
+  position:absolute;border-radius:50%;animation:mica-orbit 6s linear infinite;transform:rotate(15deg) translateX(21px)}
+@keyframes mica-orbit{to{transform:rotate(375deg) translateX(21px)}}
+.mica-lens svg{width:23px;height:23px;fill:var(--aqua);filter:drop-shadow(0 0 6px #79efd866)}
+.mica-lab-label{display:grid;gap:3px;flex:1}
+.mica-lab-label strong{font:590 16px/1.23 Geist,Arial,sans-serif;letter-spacing:-.02em}
+.mica-lab-label small{font:400 12.5px/1.35 Geist,Arial,sans-serif;color:#bce5e3}
+.mica-lab-open>svg{transition:transform .24s;flex:none;color:var(--aqua)}
+.mica-lab-open:hover{border-color:var(--aqua)}
+.mica-lab-open:hover>svg{transform:translateX(3px)}
+#mica-panel.mica-welcome .mica-options{margin:12px 0 6px;gap:7px}
+#mica-panel.mica-welcome .mica-options button{padding:9px 13px;font-size:13px}
+#mica-panel .mica-lesson-list,#mica-panel .mica-quiz{max-width:none;width:100%;margin-bottom:5px}
+#mica-panel .mica-lesson-list p,#mica-panel .mica-quiz p{padding:0 1px;background:none;color:#f6fafc;font-size:17px;line-height:1.42;letter-spacing:-.02em;font-weight:510}
+.mica-progress{gap:14px;font-size:12px;color:var(--soft);margin:7px 0 12px}
+.mica-bar{flex:1;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--aqua) var(--value),#8faebc33 var(--value))}
+.mica-choices{display:grid;gap:6px;margin-top:12px}
+.mica-choice{width:100%;border-radius:13px;border:1px solid #b1e3ff24;gap:11px;padding:8px 11px;
+  text-align:left;color:#eaf7ff;background:#18384e75;transition:background .19s,border-color .19s}
+.mica-subject{flex:1;font:480 14px/1.38 Geist,Arial,sans-serif;letter-spacing:-.01em}
+.mica-tool{color:var(--soft);font-size:11.5px}
+.mica-choice>svg{height:15px;width:15px;flex:none;color:#aac6d8}
+.mica-choice:hover{border-color:#6bf8db88;background:#164551}
+.mica-choice.completed>svg{color:var(--aqua)}
+.mica-choice.completed{border-color:#88f5dd42}
+.mica-mark,.mica-letter{display:grid;place-items:center;width:27px;height:27px;flex:none;color:var(--accent,var(--aqua))}
+.mica-mark svg{width:21px;height:21px}
+.mica-letter{border-radius:9px;border:1px solid #77f8de38;background:#ffffff06;font:510 13px/1 'Geist Mono',monospace}
+.mica-category{margin-bottom:10px;font-size:14px;color:var(--aqua);font-weight:550;gap:6px}
+.mica-quiz .mica-choice{align-items:flex-start;padding:13px}
+.mica-quiz .mica-subject{align-self:center;line-height:1.49}
+.mica-verdict{display:block;color:var(--aqua);margin:0 0 8px;font-size:16px}
+.mica-example{margin-top:11px;padding:10px 14px 14px;background:linear-gradient(135deg,#113e43,#103241);
+  border:1px solid #73f5d342;border-radius:16px}
+.mica-example-head{gap:8px;justify-content:space-between;margin-bottom:8px;color:#a0f8e2;font-size:13px}
+.mica-example-head strong{font-weight:540}
+.mica-copy{font-size:12px;gap:5px;padding:6px 9px;border-radius:12px;background:#8cf4df1a;color:#c0fff1}
+.mica-copy:hover{background:#83f5db32}
+.mica-copy svg{height:14px;width:14px}
+.mica-example-text{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font:400 14px/1.54 Geist,Arial,sans-serif}
+#mica-panel .mica-foot{background:linear-gradient(#0a202e00,#081b29 24%);padding-top:6px}
+#mica-panel .mica-privacy{margin-top:10px}
+@media(min-height:660px){
+  #mica-panel.mica-welcome .mica-head{background:radial-gradient(ellipse at 50% 48%,#1d646c 0%,#143c50 43%,#0a1e2d88 80%);padding-block:3px 13px}
+  .mica-welcome .mica-head::after{background:repeating-radial-gradient(circle at 50% 41%,transparent 0 27px,#a4ffe729 27.5px 28px,transparent 29px 35px)}
+  .mica-welcome #mica-portrait{height:clamp(128px,21dvh,173px);width:clamp(128px,21dvh,173px)}
+  .mica-welcome .mica-name p{color:#aeeddf}
+  .mica-welcome #mica-title{font-size:25px}
+}
+@media(max-width:375px){
+  #mica-panel .mica-lab-open{gap:10px;padding:11px}
+  #mica-panel.mica-welcome .mica-options button{padding:7px 10px;font-size:12.5px}
+  .mica-choice{gap:7px;padding:8px}
+  .mica-choice .mica-subject{font-size:13px}
+  .mica-tool{display:none}
+}
+@container (height < 635px){
+  #mica-panel.mica-welcome .mica-head #mica-portrait{width:95px;height:95px}
+  .mica-lab-open{padding-block:8px}
+}
+@container (height < 510px){
+  #mica-panel.mica-welcome .mica-head #mica-portrait{width:44px;height:44px}
+  #mica-panel .mica-privacy{margin-top:2px}
+  #mica-panel .mica-opening p{font-size:14px}
+}
+#mica-panel .mica-quiz .mica-mark{height:23px}
+#mica-panel .mica-line:has(.mica-verdict){max-width:100%;margin-bottom:6px}
+#mica-panel .mica-line:has(.mica-verdict) .mica-links{margin-top:7px}
+#mica-panel .mica-line:has(.mica-verdict)+.mica-options{margin:7px 0 4px;gap:6px}
+@media(max-width:540px){
+  #mica-panel .mica-line:has(.mica-verdict) p{font-size:14px;line-height:1.42;padding:11px 13px}
+  .mica-verdict{margin-bottom:6px}
+  .mica-example{margin-top:8px;padding:8px 12px 12px}
+  .mica-example-text{line-height:1.45}
+  #mica-panel .mica-line:has(.mica-verdict)+.mica-options button{min-height:37px;font-size:12px;padding:7px 10px}
+}

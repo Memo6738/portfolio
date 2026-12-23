@@ -19,7 +19,7 @@ export const descriptions={
   business:'Mehmet clarifie votre besoin et vous met en relation avec un professionnel de son réseau lorsque son expertise correspond à votre projet.'
 };
 const services=Object.keys(descriptions);
-const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
+export const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe').replace(/[^a-z0-9]+/g,' ').trim();
 const stop=new Set([...model.stop,...'rendez vous gratuit gratuite combien coute cout tarifs budget formation formations atelier ateliers dure duree voir notre nos cette renseignement comment interessant interessent informations votre ses tes ses son fait fait fait proposent propose t il conseiller donner exemple concret propose proposes activite specialite cree voudrais peux connais conseillez pose oui peu pour demande compte dis lieu donne moi propre quand faire connaitre temps choix bonjour merci tarif prestation parcours fait vie reste travaille nom position contacter appeler numero renseignements' .split(' ')]);
 const dict=new Map(model.keys.map((f,i)=>[f,i]));
 function weights([scale,data]){
@@ -59,7 +59,7 @@ export function classify(input){
   const ok=known>=3&&confidence>.64&&result[0].key!=='general'&&(known/total>.27||confidence>.94);
   return {key:ok?result[0].key:'',confidence};
 }
-function mentions(q){
+export function mentions(q){
   const variants={
     chatgpt:/\b(chat ?gpt|gpt|chat ?gtp|chagpt|chatgbt|chatgpt[0-9]+|open ?ai)\b/,
     claude:/\b(claude?|anthropic)\b/,gemini:/\bg[eai]mini\b/,
@@ -69,9 +69,9 @@ function mentions(q){
   return tools.filter(k=>variants[k].test(q)).sort((a,b)=>q.search(variants[a])-q.search(variants[b]));
 }
 const route=(key)=>tools.includes(key)?'formations/'+key+'/':('#s'+(1+services.indexOf(key)));
-const card=key=>[tools.includes(key)?'Formation '+names[key]:names[key],route(key)];
+export const card=key=>[tools.includes(key)?'Formation '+names[key]:names[key],route(key)];
 const contact=['Contacter Mehmet','#contact'];
-const quote=k=>['Demander un devis',tools.includes(k)?route(k)+'#demande':'#contact',k];
+export const quote=k=>['Demander un devis',tools.includes(k)?route(k)+'#demande':'#contact',k];
 const ask=['Quelle formation choisir ?','Quels services ?','Comment le contacter ?'];
 const next=['Un exemple concret ?','Quel tarif ?','Quelles autres formations ?'];
 const displayName=k=>tools.includes(k)?'la formation '+names[k]:names[k]?'la prestation « '+names[k]+' »':'votre projet';
@@ -100,9 +100,11 @@ export function answer(input,context={}){
   const wantsLesson=/\b(apprendre|formation[s]?|former|formateur|apprend|apprends|enseigne|cours|ateliers?|tuto|initiation|debuter|apprentissage|outil|quelle ia)\b/.test(q);
   const automatic=/automati|relance|workflow|sans ressaisie|relier mes outils/.test(q);
   const practical=/\b(exemple|exemples|exercice|exercices|cas pratique|concret|concretement|demo|pratique|montre moi|mise en situation)\b/.test(q);
-  const price=/\b(prix|tarif\w*|tari[fv]|coute\w*|cout|combien|budget|gratuit\w*|payant\w*|facture|financement|cher|chere|euros?)\b/.test(q);
+  const price=/\b(prix|tarif\w*|tari[fv]|coute\w*|cout|combien|budget|gratuit\w*|payant\w*|financement|cher|chere|euros?)\b/.test(q);
   const length=/\b(duree|dure|durent|combien de (temps|jours|seances|heures|minutes)|temps faut|delais?|en combien de temps)\b/.test(q);
   const prev=Object.hasOwn(names,context.key)?context.key:'';
+  const comparing=/compar|analys|verifi|relire|resum|extraire/.test(q);
+  const documents=comparing&&/\b(devis|offres|factures?|contrats?|documents?)\b/.test(q);
   let key=hits[0]||match;
   if(!hits.length){
     if(/\b(reseaux? sociaux|reseau social|(?:mon |notre |un )?site(?: (internet|vitrine|web))?|marketing|instagram|tiktok|site pour|logo)\b/.test(q))key='web';
@@ -112,6 +114,10 @@ export function answer(input,context={}){
     else if(/\b(excel|outlook|microsoft|word|powerpoint|bureautique)\b/.test(q))key='copilot';
     else if(/\b(veille|sources?|bibliographie)\b/.test(q))key='perplexity';
     else if(/\b(prompts?|prompting)\b/.test(q))key='chatgpt';
+    if(documents&&!automatic)key=/facture|scann|numeris/.test(q)?'mistral':'claude';
+    if(/\b(oral|diaporama|expose|soutenance)\b/.test(q)&&!/powerpoint/.test(q))key='gemini';
+    if(!automatic&&/\b(embauche|fiche de poste|offre d emploi|annonce de recrutement)\b/.test(q))key='chatgpt';
+    if(!automatic&&/\b(publier|publication|contenu|post[s]?|publication[s]?|legendes?|newsletter|insta|reel|story)\b/.test(q)&&/\b(faire|publier|ecrire|preparer|creer|rediger|composer|apprendre|generer|brouillon|exemple|prompt|ia|atelier)\b/.test(q))key='chatgpt';
     if(key==='n8n'&&context.key!=='training'&&!wantsLesson&&!/quel (outil|logiciel)/.test(q))key='auto';
     if(key==='web'&&wantsLesson&&/publier|posts?|publications?|ecrire|rediger|contenus?/.test(q))key='chatgpt';
   }
@@ -124,6 +130,7 @@ export function answer(input,context={}){
   if(!hits.length&&/^(un |quel |le |la |ton |son |tes |les )?(parcours|experience|rendez vous|activite|contact|service|services|specialite|formation|horaire|nom|numero|email)$/.test(q))key='';
   if(!hits.length&&/\b(rendez vous|rdv|gratuit|disponibilite|tarif|prix|devis|duree|combien|dispo)\b/.test(q)&&!automatic&&!/\b(site|web|reseau|wifi|pc|depannage|serveur|informatique|marketing|camera|affaires|logo|prestataire|instagram)\b/.test(q))key='';
   if(!hits.length&&/^(je suis |pour |et pour )?(un |une |les |des )?(restaurateur|restauratrice|commercant|artisan|artisanat|etudiant|etudiante|professionnel|particulier|entreprise|independant|lyceen|lyceenne|professionnels|particuliers|commercants|etudiants)$/.test(q))key='';
+  if(!hits.length&&prev&&/^(?:(?:et |oui |plutot |alors |sinon )*)(?:un autre|un exemple|plus court|plus simple|plus concret|une variante|une autre|encore|le prompt|donne moi le prompt|pour mon |pour ma |pour un |pour une |pour mes )/.test(q)&&!/site web|wifi|automati|tableau|ordinateur/.test(q))key=prev;
   const specific=key;
   if(!key)key=prev;
   const respond=(text,links=[],chips=ask,focus=key,extra={})=>({text,links,chips,context:{key:focus,...extra}});
@@ -146,8 +153,10 @@ export function answer(input,context={}){
     return respond('Les questions restent dans votre navigateur. Seul le sujet de la discussion peut suivre votre visite dans cet onglet. Le formulaire de contact est séparé et vous choisissez ce que vous y envoyez.',[],ask);
   if(/\b(cpf|diplom\w*|certifi\w*|opco|rembours\w*|eligib\w*)\b/.test(q))
     return respond('Le portfolio ne précise pas les certifications délivrées ni les modalités de financement. Demandez confirmation à Mehmet avant de vous inscrire.',[quote(key)],['Quel tarif ?','Quelles formations ?']);
-  if(/\b(cv|curriculum|recrut\w*|parcours|experience|diplomes|alternance|etudes)\b/.test(q))
+  if(/\b(cv|curriculum|recrut\w*|parcours|experience|diplomes|alternance|etudes)\b/.test(q)&&!(/offre d emploi|annonce|fiche de poste|embauch/.test(q)&&/rediger|ecrire|preparer|creer/.test(q)))
     return respond('Mehmet est freelance depuis 2022 et technicien informatique chez Netz Informatique à Haguenau. Après un BTS SIO, il a poursuivi en licence AIS en alternance.',[['Voir son parcours','#apropos'],['Consulter le CV','cv.pdf']],['Quels services ?','Contacter Mehmet']);
+  if(/^(?:il est formateur|est ce qu il est formateur|mehmet est (?:il )?formateur|c est un formateur|il donne des cours|il forme a quoi)$/.test(q))
+    return respond('Oui, Mehmet forme à l’intelligence artificielle. Il vous montre une tâche, vous la reproduisez avec vos propres exemples et vous vérifiez ensemble le résultat.',[['Voir les formations','#formations']],['Essayer un atelier','Quelle formation choisir ?','Quel tarif ?'],'training');
   if(/\b(qui est|presente moi|parle moi de) (mehmet|aslan|le formateur)|\bprofil de mehmet\b/.test(q))
     return respond('Mehmet Can Aslan est formateur en IA et technicien informatique en Alsace. Il accompagne ses clients sur leurs outils, de la création d’un site au dépannage d’un réseau.',[['Son parcours','#apropos'],contact]);
   if(/\b(langues?|turc|turque|anglais|parle t il)\b/.test(q)&&!hits.length&&!/tradu|redig|apprendre/.test(q))
@@ -156,7 +165,7 @@ export function answer(input,context={}){
     return respond('Mehmet est basé à Bischwiller, en Alsace. Pour savoir si un déplacement ou une séance à distance est possible, indiquez-lui votre ville et le format souhaité.',[contact],['Quel tarif ?','Comment se déroule un atelier ?']);
   if(/\b(disponib\w*|dispo\w*|reserver|inscrire|inscription|date[s]?|quand|agenda|creneau\w*|rendez vous|rdv|horaires?)\b/.test(q)&&!automatic&&!/inscriptions|gerer|publication/.test(q))
     return respond('Je n’ai pas accès à son agenda. Envoyez à Mehmet votre objectif et vos créneaux préférés. Il vous répondra pour convenir des détails.',[quote(key)],['Quelle durée ?','Quel tarif ?']);
-  if(length||price||(!automatic&&!hits.includes('n8n')&&/\b(devis|estimation|chiffrage)\b/.test(q))||/^((un|le|demander un) )?devis$/.test(q)){
+  if(length||price||(!documents&&!automatic&&!hits.includes('n8n')&&/\b(devis|estimation|chiffrage)\b/.test(q))||/^((un|le|demander un) )?devis$/.test(q)){
     let subject=specific||prev;
     if(specific&&services.includes(specific))subject=specific;
     if(!specific&&/formation/.test(q)&&!tools.includes(prev))subject='training';
@@ -164,7 +173,7 @@ export function answer(input,context={}){
     const detail=tools.includes(subject)||subject==='training'?'Pour '+displayName(subject)+', indiquez ce que vous voulez apprendre et votre expérience. Mehmet vous proposera un contenu, une durée et un tarif avant toute réservation.':'Pour '+displayName(subject)+', précisez votre besoin, ce qui existe déjà et le délai souhaité. Mehmet pourra vous proposer un chiffrage.';
     return respond(intro+' '+detail,[quote(subject)],['Contacter Mehmet','Quelles formations ?'],subject);
   }
-  if(/\b(contact\w*|joindre|numero|telephone|appeler|mail de mehmet|son mail|ton mail|ton email|son email|coordonnees|ecrire a mehmet|linkedin de mehmet|contacter)\b/.test(q)&&!automatic&&!/gestion de contacts|mes contacts|mise en contact/.test(q))
+  if(/\b(contact\w*|joindre|numero|telephone|appeler|mail de mehmet|adresse (?:e )?mail|son mail|ton mail|ton email|son email|coordonnees|ecrire a mehmet|linkedin de mehmet|contacter)\b/.test(q)&&!automatic&&!/gestion de contacts|mes contacts|mise en contact/.test(q))
     return respond('Vous pouvez appeler Mehmet ou lui écrire. Je vous ai mis le lien vers ses coordonnées juste ici.',[contact,['Son profil','#apropos']],['Demander un devis','Voir ses services']);
   if(hits.length>=2){
     const comparison=hits.slice(0,3);
@@ -182,6 +191,8 @@ export function answer(input,context={}){
     return respond('Dans le simulateur, ouvrez un site, coupez Internet, puis essayez le fichier partagé. Vous verrez pourquoi le réseau local peut encore fonctionner.',[['Essayer le simulateur','#reseau'],card('network')],['Dépannage informatique','Demander un devis'],'network');
   if(!specific&&/comment se (passe|deroule)|deroulement|pedagogie|methode de formation|format des ateliers/.test(q))
     return respond(descriptions.training+' Le contenu et la durée sont convenus avec vous.',action,['Un exemple concret ?','Je débute','Quel tarif ?'],key||'training');
+  if(!hits.length&&/meilleure formation|formation (?:adaptee |faite )?pour moi|quelle formation me|quel outil me/.test(q))
+    return respond('Qu’aimeriez-vous réussir à faire seul après l’atelier ?',[],topicChoices,'training');
   if(!specific&&/quelle (formation|ia)|choisir|conseill\w*|recommand\w*|je sais pas|aide moi a choisir|aide moi a decider|orienter|quel outil/.test(q))
     return respond('Partons d’une tâche que vous voulez savoir faire seul. Par exemple, voulez-vous rédiger plus vite, comparer des documents ou relier plusieurs applications ?',[],topicChoices,'training');
   if(!specific&&/^(formation|formation ia|cours|cours ia|atelier ia|apprendre l ia|formations ia|les cours)$/.test(q))return courseList();
