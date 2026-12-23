@@ -55,10 +55,13 @@ function articulation(clip,time){
     question:clip.question?clamp((time-buffer.duration+.85)*1.8):0};
 }
 
-export function createVoice({change,partial,submit}){
+const device=globalThis.navigator||{};
+export const mobile=!!(device.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mobile/i.test(device.userAgent)||
+  (device.maxTouchPoints>1&&/Macintosh|Linux/.test(device.userAgent)));
+export function createVoice({change,partial,submit,optional,retry}){
   let audio,worklet,model,retire,seq=0,state='idle',clips=[],abort,meter=0;
   let session=false,resumeTimer;
-  let recorder,stream,processor,source,deadline,finishTimer,micLevel=0;
+  let lastPartial='',recorder,stream,processor,source,deadline,finishTimer,micLevel=0;
   const captureStates=['engine','permission','listening','final'];
   const capturing=()=>captureStates.includes(state);
   const playing=()=>state==='speaking'||state==='loading';
@@ -94,8 +97,110 @@ export function createVoice({change,partial,submit}){
     clearTimeout(retire);
     model?.terminate();model=null;
   }
+  // Sur téléphone, ne lire et ne transcrire qu'avec les ressources déjà locales.
+  let recognition,utterance,wordAt,localMic=false,localVoice=false;
+  function cancelDevice(){
+    const rec=recognition;
+    recognition=null;
+    try{rec?.abort();}catch{}
+    if(utterance){
+      utterance=null;
+      try{speechSynthesis.cancel();}catch{}
+    }
+  }
+  function offer(kind){
+    stop(kind==='mic'?'Ce navigateur ne propose pas de dictée française locale. Vous pouvez écrire ici.':
+      'Aucune voix française locale disponible. La réponse reste à l’écran.');
+    const token=seq;
+    // Choix valable pour cette page seulement. La touche ordinaire reste légère.
+    optional?.(kind,()=>{
+      if(seq!==token)return;
+      if(kind==='mic'){localMic=true;listen();}
+      else{localVoice=true;retry();}
+    });
+  }
+  async function deviceListen(id){
+    const Rec=globalThis.SpeechRecognition||globalThis.webkitSpeechRecognition;
+    const lang='fr-FR';
+    if(typeof Rec?.available!=='function'||!('processLocally' in Rec.prototype))return offer('mic');
+    set('engine','Vérification de la dictée sur cet appareil…');
+    deadline=setTimeout(()=>offer('mic'),5000);
+    let status;
+    try{status=await Rec.available({langs:[lang],processLocally:true});}catch{}
+    if(id!==seq)return;
+    clearTimeout(deadline);
+    if(status!=='available')return offer('mic');
+    const rec=recognition=new Rec();
+    rec.lang=lang;
+    rec.processLocally=true;
+    if(rec.processLocally!==true)return offer('mic');
+    rec.continuous=false;
+    rec.interimResults=true;
+    let last='';
+    const done=()=>{
+      if(id!==seq)return;
+      const question=formatQuestion(last);
+      if(!question)return stop('Je n’ai rien entendu. Vous pouvez réessayer.');
+      clearTurn();set('waiting');submit(question);
+    };
+    rec.onstart=()=>{
+      if(id!==seq)return;
+      clearTimeout(deadline);
+      set('listening');
+      deadline=setTimeout(finish,30000);
+    };
+    rec.onresult=e=>{
+      if(id!==seq)return;
+      const lines=Array.from(e.results);
+      last=lines.map(r=>r[0].transcript).join(' ').trim();
+      if(last)partial(formatQuestion(last));
+      if(lines.length&&lines.every(r=>r.isFinal))done();
+    };
+    rec.onend=done;
+    rec.onerror=e=>{
+      if(id!==seq)return;
+      if(e.error==='language-not-supported')return offer('mic');
+      stop(e.error==='not-allowed'?'Micro refusé. Vous pouvez écrire ici.':'Dictée interrompue. Réessayez ou écrivez-moi.');
+    };
+    set('permission');
+    deadline=setTimeout(()=>stop('Micro indisponible. Vous pouvez écrire ici.'),30000);
+    rec.start();
+  }
+  async function deviceSpeak(text,id){
+    const synth=globalThis.speechSynthesis;
+    if(!synth||!globalThis.SpeechSynthesisUtterance)return offer('voice');
+    const find=()=>synth.getVoices().find(v=>v.localService===true&&/^fr(?:[-_]|$)/i.test(v.lang));
+    let voice=find();
+    // Certains navigateurs publient la liste des voix quelques instants après l'ouverture.
+    if(!voice){
+      await new Promise(resolve=>setTimeout(resolve,300));
+      if(id!==seq)return;
+      voice=find();
+    }
+    if(!voice)return offer('voice');
+    const u=utterance=new SpeechSynthesisUtterance(text);
+    u.voice=voice;u.lang=voice.lang;
+    if(u.voice?.localService!==true)return offer('voice');
+    const fail=()=>{if(id===seq)stop('Lecture indisponible sur cet appareil. La réponse reste à l’écran.');};
+    stall=setTimeout(fail,8000);
+    u.onstart=()=>{
+      if(id!==seq)return;
+      clearTimeout(stall);stall=setTimeout(fail,Math.max(30000,text.length*180));
+      wordAt=performance.now();set('speaking');
+    };
+    u.onboundary=()=>{if(id===seq)wordAt=performance.now();};
+    u.onend=()=>{
+      if(id!==seq)return;
+      utterance=null;
+      if(session)resumeListening();else stop();
+    };
+    u.onerror=fail;
+    synth.speak(u);
+  }
+
   function clearTurn(){
     seq++;
+    cancelDevice();
     clearTimeout(resumeTimer);clearTimeout(stall);
     if(synth){
       synth.postMessage({id:seq,text:''});
@@ -103,7 +208,7 @@ export function createVoice({change,partial,submit}){
     }
     releaseMic(session);
     clearTimeout(finishTimer);
-    recorder?.remove();recorder=null;
+    recorder?.remove();recorder=null;lastPartial='';
     if(!session&&state==='engine')disposeModel();
     else if(!session&&model){
       clearTimeout(retire);
@@ -127,7 +232,7 @@ export function createVoice({change,partial,submit}){
     if(document.hidden){stop();return;}
     set('returning');
     // Laisser les derniers échantillons atteindre les enceintes avant de réarmer le micro.
-    const wait=Math.max(150,Math.min(480,1000*(audio.outputLatency||0)+130));
+    const wait=Math.max(150,Math.min(480,1000*(audio?.outputLatency||0)+130));
     resumeTimer=setTimeout(()=>{if(session)listen(true);},wait);
   }
   // Voix générative locale. On lit la première phrase pendant la synthèse des suivantes.
@@ -186,6 +291,11 @@ export function createVoice({change,partial,submit}){
     else stop();
     const id=seq;
     set('loading');
+    if(mobile&&!localVoice){
+      try{await deviceSpeak(text,id);}
+      catch{if(id===seq)offer('voice');}
+      return;
+    }
     abort=new AbortController();
     const {signal}=abort;
     try{
@@ -226,6 +336,11 @@ export function createVoice({change,partial,submit}){
   function pose(){
     if(state==='listening')return {listen:1,level:micLevel};
     if(state!=='speaking')return {};
+    if(utterance){
+      const t=(performance.now()-wordAt)*.016;
+      const level=.18+.72*Math.abs(Math.sin(t)*Math.cos(.41*t));
+      return {talk:1,energy:level,open:level*.85,width:.59+.16*Math.cos(t),curve:.09,level};
+    }
     const now=audio.getOutputTimestamp?.().contextTime||audio.currentTime;
     const clip=clips.find(c=>c.start<=now&&now<c.start+c.buffer.duration);
     const frame=clip?articulation(clip,now-clip.start):{talk:1,level:0};
@@ -234,10 +349,21 @@ export function createVoice({change,partial,submit}){
   }
   function finish(){
     if(state!=='listening')return;
+    if(recognition){
+      set('final');clearTimeout(deadline);
+      finishTimer=setTimeout(()=>stop('Dictée interrompue. Vous pouvez écrire ici.'),3800);
+      try{recognition.stop();}catch{stop();}
+      return;
+    }
     releaseMic(true);
     set('final');
+    // Sur un appareil lent, conserver la dernière transcription déjà affichée.
+    finishTimer=setTimeout(()=>{
+      if(!lastPartial)return stop('Je n’ai pas entendu la question. Réessayez.');
+      const question=formatQuestion(lastPartial);
+      clearTurn();set('waiting');submit(question);
+    },5000);
     recorder.retrieveFinalResult();
-    finishTimer=setTimeout(()=>stop('Je n’ai pas entendu la question. Réessayez.'),3800);
   }
   async function listen(resuming=false){
     if(!resuming)stop();
@@ -250,6 +376,7 @@ export function createVoice({change,partial,submit}){
     const id=seq;
     clearTimeout(retire);
     try{
+      if(mobile&&!localMic){await deviceListen(id);return;}
       const ctx=prepare();
       if(!resuming)set('engine');
       deadline=setTimeout(()=>stop('Le chargement est trop long. Vérifiez la connexion et réessayez.'),120000);
@@ -284,15 +411,15 @@ export function createVoice({change,partial,submit}){
       track.enabled=true;
       recorder=new model.KaldiRecognizer(ctx.sampleRate);
       source=ctx.createMediaStreamSource(stream);
-      let last='',quiet=0;
+      let quiet=0;
       recorder.on('partialresult',({result})=>{
-        if(id!==seq||!result.partial||last===result.partial)return;
-        last=result.partial;
-        partial(formatQuestion(last));
+        if(id!==seq||!result.partial||lastPartial===result.partial)return;
+        lastPartial=result.partial;
+        partial(formatQuestion(lastPartial));
       });
       recorder.on('result',({result})=>{
         if(id!==seq)return;
-        const question=formatQuestion(result.text||last);
+        const question=formatQuestion(result.text||lastPartial);
         if(!question&&state==='listening')return;
         if(!question)return stop('Conversation terminée après un silence.');
         clearTurn();
@@ -307,7 +434,7 @@ export function createVoice({change,partial,submit}){
         micLevel=clamp(Math.sqrt(sum/samples.length)*9);
         recorder.acceptWaveformFloat(samples,ctx.sampleRate);
         quiet=micLevel<.092?quiet+samples.length/ctx.sampleRate:0;
-        if(last&&quiet>.95)finish();
+        if(lastPartial&&quiet>.95)finish();
       };
       if(modern){
         processor=new AudioWorkletNode(ctx,'mica-capture');

@@ -1,8 +1,8 @@
-import {lessonTitle} from './mica-lessons.js?v=atelier-3';
-import {answer,names,tools,conversationAnswer} from './mica-answers.js?v=atelier-3';
-import {createVoice} from './mica-voice.js?v=generatif';
+import {lessonTitle} from './mica-lessons.js?v=mobile-1';
+import {answer,names,tools,conversationAnswer} from './mica-answers.js?v=mobile-1';
+import {createVoice,mobile} from './mica-voice.js?v=mobile-1';
 
-import {brain} from './mica-intelligence.js?v=atelier-3';
+import {brain} from './mica-intelligence.js?v=mobile-1';
 const root=new URL('../',import.meta.url);
 const course=document.querySelector('.course-orb')?.dataset.tool;
 const portfolio=document.body.classList.contains('portfolio');
@@ -45,6 +45,7 @@ panel.innerHTML=`<div class="mica-shell">
     </div>
     <div id="mica-guide">Avec « Parler », le micro se réactive après chaque réponse.</div>
     <div id="mica-note" role="status"></div>
+    <button hidden type="button" id="mica-optional"></button>
     <form id="mica-form" autocomplete="off">
       <button type="button" id="mica-mic" aria-label="Parler à Mica" title="Parler à Mica · 48 Mo au premier usage"></button>
       <textarea id="mica-input" autofocus rows="1" maxlength="480" aria-label="Votre question à Mica" placeholder="Posez votre question…" spellcheck="false" required></textarea>
@@ -97,6 +98,7 @@ function pulseFrame(now){
   }
 }
 function updateVoice(state,info){
+  own('optional').hidden=true;
   const wasCapture=input.readOnly;
   voiceState=state;
   if(state==='idle')own('lips').setAttribute('d','M37 45q5 5 10 0');
@@ -108,7 +110,7 @@ function updateVoice(state,info){
   panel.classList.toggle('mica-record',capture);
   panel.classList.toggle('mica-vocal',talking||capture||reading||autoVoice);
   own('status').textContent=statuses[state];
-  note.textContent=info||({loading:'Préparation de la voix locale…',engine:intelligence.active()?'Premier usage · micro 48 Mo et voix de l’IA 110 Mo':'Reconnaissance locale · 48 Mo au premier usage',permission:'Autorisez le micro dans votre navigateur.',
+  note.textContent=info||({loading:'Préparation de la voix locale…',engine:mobile?'Chargement de la dictée locale (48 Mo)…':intelligence.active()?'Premier usage · micro 48 Mo et voix de l’IA 110 Mo':'Reconnaissance locale · 48 Mo au premier usage',permission:'Autorisez le micro dans votre navigateur.',
     listening:'Dites « au revoir » pour terminer la conversation.'})[state]||(talking?'Micro en pause. L’écoute reprend après ma réponse.':'');
   play.innerHTML=reading?stopIcon+' Arrêter':icon('M7 4l12 8-12 8z')+' Écouter';
   play.title=reading?'Arrêter la lecture':'Écouter la dernière réponse';
@@ -116,7 +118,7 @@ function updateVoice(state,info){
   const label=live?'Envoyer maintenant':talking&&reading?'Interrompre Mica et reprendre la parole':talking?'Raccrocher':'Parler à Mica en continu';
   mic.setAttribute('aria-label',label);
   own('guide').hidden=!!(talking||info||reading);
-  mic.title=label+(talking?'':' · 48 Mo au premier usage');
+  mic.title=label+(talking||mobile?'':' · 48 Mo au premier usage');
   mic.setAttribute('aria-pressed',String(live));
   input.readOnly=capture;
   if(wasCapture&&!capture)input.value=draft;
@@ -124,7 +126,15 @@ function updateVoice(state,info){
   input.placeholder=live?'Je vous écoute…':talking?'Écrire à la place…':'Posez votre question…';
   sizeInput();
 }
+if(mobile)own('guide').textContent='Micro et voix selon les fonctions disponibles sur cet appareil.';
 const voice=createVoice({
+  optional:(kind,activate)=>{
+    const option=own('optional');
+    option.textContent=kind==='mic'?'Télécharger la dictée locale (48 Mo)':'Télécharger la voix locale (110 Mo)';
+    option.onclick=activate;
+    option.hidden=false;
+  },
+  retry:()=>voice.speak(lastAnswer),
   change:updateVoice,
   partial:text=>{input.value=text;sizeInput();input.scrollTop=input.scrollHeight;},
   submit:text=>{
@@ -180,8 +190,8 @@ function intro(){
   const focus=courseTopic();
   const selected=['training','auto','network','web','business'][window.MCA?.service||0];
   const pages={
-    home:['Quelle formation choisir ?','Quels services ?','Contacter Mehmet','Quel tarif ?'],
-    formations:['Quelle formation choisir ?','Quels services ?','Je débute en IA','Quel tarif ?'],
+    home:['Créer mon parcours','Quelle formation choisir ?','Quels services ?','Contacter Mehmet','Quel tarif ?'],
+    formations:['Créer mon parcours','Quelle formation choisir ?','Quels services ?','Je débute en IA','Quel tarif ?'],
     services:['Quels services ?','Quel tarif ?','Demander un devis'],
     reseau:['Tester le réseau','Dépannage informatique','Demander un devis'],
     apropos:['Quel est son parcours ?','Consulter le CV','Contacter Mehmet'],
@@ -190,7 +200,7 @@ function intro(){
   let key='',text='Bonjour, moi c’est Mica ! Vous voulez découvrir les formations de Mehmet ? Ou vous avez déjà un projet en tête ?',chips=pages[section]||pages.home;
   if(focus&&(section==='course'||section==='formations')){
     key=focus;text='Vous explorez '+names[key]+' ? Je peux vous montrer un exemple d’atelier, expliquer le programme ou comparer cet outil à un autre.';
-    chips=['Voir le programme','Un exemple avec '+names[key]+' ?','Je débute, est-ce adapté ?','Quel tarif ?'];
+    chips=['Voir le programme','Un exemple avec '+names[key]+' ?','Créer mon parcours','Je débute, est-ce adapté ?','Quel tarif ?'];
   }else if(section==='services'){
     key=selected;
     text='Vous regardez « '+names[key]+' ». Expliquez-moi votre projet et je vous orienterai vers le bon service.';
@@ -359,6 +369,24 @@ function addBot(response){
     line.classList.add('mica-opening');
     line.append(startLesson(context.key));
   }
+  if(response.steps){
+    line.classList.add('mica-route');
+    const choices=element('div','mica-choices');
+    for(const entry of response.steps){
+      const b=control('mica-choice',entry.value);
+      const label=element('span','mica-subject',entry.label);
+      label.append(element('small','',names[entry.tool]));
+      b.append(toolMark(entry.tool),label);
+      b.setAttribute('aria-label',entry.value+' · '+entry.label+' avec '+names[entry.tool]);
+      b.insertAdjacentHTML('beforeend',icon('M9 5l7 7-7 7'));
+      choices.append(b);
+    }
+    line.append(choices);
+  }
+  if(response.stage){
+    const tag=element('div','mica-category',response.stage.title);
+    tag.prepend(toolMark(response.stage.tool));line.prepend(tag);
+  }
   if(response.choices)addChoices(line,response);
   if(response.verdict){
     const verdict=element('strong','mica-verdict',response.verdict);
@@ -431,11 +459,11 @@ async function ask(raw,spoken=false,fromLink=false){
   }
   const reveal=()=>{feed.scrollTop=Math.min(feed.scrollHeight-feed.clientHeight,line.offsetTop-12);};
   reveal();
-  if(response.choices&&!spoken&&!fromLink){
+  if((response.choices||response.steps)&&!spoken&&!fromLink){
     const first=line.querySelector('button');
     if(first)first.focus({preventScroll:true});
   }
-  if(response.choices||response.example)setTimeout(()=>{if(lastReply===response&&panel.open&&Math.abs(feed.scrollTop-line.offsetTop)<80)reveal();},360);
+  if(response.choices||response.steps||response.example)setTimeout(()=>{if(lastReply===response&&panel.open&&Math.abs(feed.scrollTop-line.offsetTop)<80)reveal();},360);
   sizeInput();
 }
 own('form').onsubmit=e=>{e.preventDefault();if(!input.readOnly)ask(input.value);};
@@ -488,15 +516,15 @@ function closePanel(){
 updateVoice('idle');
 entry.onclick=openPanel;own('close').onclick=closePanel;
 const launchMode=new URLSearchParams(location.search).get('mica');
-if(launchMode==='1'||launchMode==='ateliers'){
+if(['1','ateliers','parcours'].includes(launchMode)){
   window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{
     if(panel.open)return;
     openPanel();
-    if(launchMode==='ateliers'){
+    if(launchMode!=='1'){
       panel.classList.remove('mica-welcome');
       feed.replaceChildren();
       greeting=false;
-      void ask(lessonTitle,false,true);
+      void ask(launchMode==='ateliers'?lessonTitle:'Créer mon parcours',false,true);
     }
   }),{once:true});
 }
