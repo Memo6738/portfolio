@@ -1,6 +1,7 @@
-import {names,outline,descriptions} from './mica-answers.js?v=prive-1';
-import {checks,workshop} from './mica-workshop.js?v=prive-1';
-import {savedModel,reader} from './mica-installed.js?v=prive-1';
+import {names,outline,descriptions} from './mica-answers.js?v=atelier-3';
+import {checks,workshop,activity,introduce,serviceIdea} from './mica-workshop.js?v=atelier-3';
+import {tutor} from './mica-lessons.js?v=atelier-3';
+import {savedModel,reader} from './mica-installed.js?v=atelier-3';
 
 // Seule une installation française déjà utilisable est éligible.
 const french={expectedInputs:[{type:'text',languages:['fr']}],expectedOutputs:[{type:'text',languages:['fr']}]};
@@ -53,7 +54,8 @@ function factual(q,guide){
 }
 
 export function brain(onChange){
-  let mode='guide',inspect,compose,history,exercise;
+  let mode='guide',inspect,compose,history,exercise,sector;
+  const completed=new Set();
   function select(next){
     mode=next;
     onChange(mode);
@@ -69,16 +71,33 @@ export function brain(onChange){
   }
   async function ask(question,context,signal,guide){
     const q=clean(question);
+    if(guide.end||signal.aborted)return null;
+    const lesson=tutor(q,context,completed);
+    if(lesson){
+      history=exercise=null;
+      return lesson;
+    }
     if(factual(q,guide))return null;
     await discover();
     if(signal.aborted)return null;
-    const key=guide.context?.key;
+    const business=activity(q);
+    const audience=business||sector;
+    const plan=guide.context?.follow&&q.length<48?null:workshop(q,guide,exercise,audience);
+    const key=plan?.key||guide.context?.key;
+    if(business&&!plan&&q.length<90&&(/^(?:je suis|je tiens|je gère|j’ai|j'ai|je travaille|je possède|je représente|pour |et pour )/i.test(q)||!key)&&
+        !/site|marketing|r[eé]seau|wi.fi|formation|apprendre|besoin|automati|aide|je veux|je voudrais|comment|devis/i.test(q)){
+      sector=business;history=exercise=null;
+      return introduce(business);
+    }
+    if(!plan&&business&&!key&&/comment|aide|faire pour|quel service/i.test(q)){
+      sector=business;history=exercise=null;
+      return introduce(business);
+    }
+    const idea=!plan&&serviceIdea(q,key,audience);
     const previous=history&&(!key||key===history.key)?history:null;
-    const plan=guide.context?.follow&&q.length<48?null:workshop(q,guide,exercise);
-    const chips=plan&&!plan.prompt&&plan.key!=='n8n'?['Une consigne pour '+names[plan.key]+' ?','Quel tarif ?','Contacter Mehmet']:guide.chips;
-    const local=plan?{...guide,text:plan.text,adapted:true,chips}:guide;
+    const local=plan?{...guide,context:{key},links:plan.links,chips:plan.chips,text:plan.text,adapted:true,example:plan.example}:idea||guide;
     let result=local;
-    if(mode!=='guide'&&!(plan?.prompt&&mode==='installed')){
+    if(mode!=='guide'&&!plan?.example&&!(plan?.follow&&mode==='installed')){
       const limit=new AbortController();
       const timer=setTimeout(()=>limit.abort(),mode==='native'?15000:22000);
       const abort=()=>limit.abort();
@@ -86,11 +105,12 @@ export function brain(onChange){
       const task=Object.hasOwn(checks,key)&&/comment|pour |exercic|exemple|prépar|gérer|rédig|apprend|aide|je veux|je voudrais|j'aimerais|j’aimerais|conseil|variante/i.test(q);
       try{
         const native=mode==='native';
-        const raw=native?await nativeResponse(q,limit.signal,key,previous):
+        const contextNote=audience?'\nActivité évoquée par le visiteur : '+audience.label+'.':'';
+        const raw=native?await nativeResponse(q+contextNote,limit.signal,key,previous):
           await compose(previous?'Demande initiale du visiteur : '+previous.q+'\nSuite de sa demande : '+q:q,
             guide,task,{names,outline,descriptions},limit.signal);
         const text=accept(raw,q+' '+instruction);
-        if(!limit.signal.aborted&&text)result={...guide,chips,text:!native&&task?text+'\n\n'+checks[key]:text,generated:true};
+        if(!limit.signal.aborted&&text)result={...local,text:!native&&task?text+'\n\n'+checks[key]:text,generated:true};
       }catch{
         if(!signal.aborted){
           if(mode==='native')await fallback();
@@ -104,8 +124,9 @@ export function brain(onChange){
     }
     if(signal.aborted)return null;
     history={q:q.slice(0,240),a:result.text.slice(0,370),key};
+    sector=audience;
     exercise=plan;
     return result;
   }
-  return {discover,ask,reset:()=>{history=exercise=null;},active:()=>mode!=='guide'};
+  return {discover,ask,reset:()=>{history=exercise=sector=null;completed.clear();},active:()=>mode!=='guide'};
 }

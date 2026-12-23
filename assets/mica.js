@@ -1,7 +1,8 @@
-import {answer,names,tools,conversationAnswer} from './mica-answers.js?v=prive-1';
+import {lessonTitle} from './mica-lessons.js?v=atelier-3';
+import {answer,names,tools,conversationAnswer} from './mica-answers.js?v=atelier-3';
 import {createVoice} from './mica-voice.js?v=generatif';
 
-import {brain} from './mica-intelligence.js?v=prive-1';
+import {brain} from './mica-intelligence.js?v=atelier-3';
 const root=new URL('../',import.meta.url);
 const course=document.querySelector('.course-orb')?.dataset.tool;
 const portfolio=document.body.classList.contains('portfolio');
@@ -200,7 +201,7 @@ function intro(){
   else if(section==='contact')text='Je peux vous aider à préciser votre besoin. Vous pouvez appeler Mehmet ou lui envoyer votre message sur LinkedIn.';
   context={key};
   feed.replaceChildren();
-  addBot({text,links:[],chips});feed.scrollTop=0;greeting=true;
+  addBot({text,links:[],chips,launch:true});feed.scrollTop=0;greeting=true;
 }
 function focusForm(){
   if(course&&location.hash==='#demande'){
@@ -255,10 +256,116 @@ function message(text,kind){
   line.append(p);
   feed.append(line);return line;
 }
+function element(tag,cls,text){
+  const el=document.createElement(tag);
+  el.className=cls;
+  if(text)el.textContent=text;
+  return el;
+}
+function toolMark(key){
+  const mark=element('span','mica-mark');
+  mark.setAttribute('aria-hidden','true');
+  if(window.toolOutlines?.[key]){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('fill','currentColor');
+    svg.setAttribute('fill-rule','evenodd');
+    svg.innerHTML=window.toolOutlines[key];
+    mark.append(svg);
+  }else mark.textContent=names[key][0];
+  return mark;
+}
+function control(cls,value){
+  const b=element('button',cls);
+  b.type='button';
+  b.onclick=()=>ask(value);
+  return b;
+}
+function startLesson(key){
+  const focused=tools.includes(key);
+  const title=focused?'Mini-atelier '+names[key]:lessonTitle;
+  const b=control('mica-lab-open',title);
+  const lens=element('span','mica-lens');
+  lens.setAttribute('aria-hidden','true');
+  lens.innerHTML=icon('M12 2c0 6 4 10 10 10-6 0-10 4-10 10 0-6-4-10-10-10 6 0 10-4 10-10Z');
+  const label=element('span','mica-lab-label');
+  label.append(element('strong','',title),element('small','',focused?'Testez votre réflexe en une question':'Un défi au choix, puis le corrigé'));
+  b.append(lens,label);
+  b.insertAdjacentHTML('beforeend',icon('M4 12h16m-7-7 7 7-7 7'));
+  return b;
+}
+function addChoices(line,response){
+  const menu=response.progress!==undefined;
+  line.classList.add(menu?'mica-lesson-list':'mica-quiz');
+  if(menu){
+    const summary=element('div','mica-progress',response.progress+' / '+tools.length+' réussis');
+    const bar=element('span','mica-bar');
+    bar.style.setProperty('--value',100*response.progress/tools.length+'%');
+    summary.prepend(bar);
+    line.append(summary);
+  }else{
+    const category=element('div','mica-category',names[response.quiz]);
+    category.prepend(toolMark(response.quiz));
+    line.prepend(category);
+  }
+  const choices=element('div','mica-choices');
+  for(const entry of response.choices){
+    const b=control('mica-choice',entry.value);
+    if(menu){
+      b.style.setProperty('--accent',entry.color);
+      b.append(toolMark(entry.tool),element('span','mica-subject',entry.text),element('span','mica-tool',names[entry.tool].replace('Microsoft ','')));
+      b.insertAdjacentHTML('beforeend',entry.done?icon('M4 12l5 5L20 6'):icon('M9 5l7 7-7 7'));
+      b.setAttribute('aria-label',entry.text+' avec '+names[entry.tool]+(entry.done?', réussi':''));
+    if(entry.done)b.classList.add('completed');
+    }else{
+      b.append(element('span','mica-letter',entry.letter),element('span','mica-subject',entry.text));
+    }
+    choices.append(b);
+  }
+  line.append(choices);
+}
+function exampleBlock(example){
+  const block=element('div','mica-example');
+  const label=element('div','mica-example-head');
+  const content=element('div','mica-example-text',example.content);
+  const copy=element('button','mica-copy');
+  copy.type='button';
+  copy.setAttribute('aria-live','polite');
+  const initial=icon('M8 8h12v13H8z M15 5V3H4v13h1')+'Copier';
+  copy.innerHTML=initial;
+  let hold;
+  copy.onclick=async()=>{
+    clearTimeout(hold);
+    try{
+      await navigator.clipboard.writeText(example.content);
+      copy.innerHTML=icon('M4 12l5 5L20 6')+'Copié';
+      wave();
+    }catch{
+      const range=document.createRange(),selection=getSelection();
+      range.selectNodeContents(content);selection.removeAllRanges();selection.addRange(range);
+      copy.textContent='Texte sélectionné';
+    }
+    hold=setTimeout(()=>{copy.innerHTML=initial;},2700);
+  };
+  label.append(element('strong','',example.title),copy);
+  block.append(label,content);
+  return block;
+}
 function addBot(response){
-  lastAnswer=response.text;lastReply=response;
+  lastAnswer=response.read||response.text;lastReply=response;
   const line=message(response.text,'mica-reply');
   line.dataset.origin=response.generated?'ai':response.adapted?'workshop':'guide';
+  if(response.launch){
+    line.classList.add('mica-opening');
+    line.append(startLesson(context.key));
+  }
+  if(response.choices)addChoices(line,response);
+  if(response.verdict){
+    const verdict=element('strong','mica-verdict',response.verdict);
+    line.prepend(verdict);
+    if(response.verdict.endsWith('!'))wave();
+  }
+  if(response.example)line.append(exampleBlock(response.example));
   if(response.links.length){
     const links=document.createElement('div');links.className='mica-links';
     for(const spec of response.links)links.append(makeLink(spec));
@@ -266,10 +373,10 @@ function addBot(response){
   }
   const chips=document.createElement('div');chips.className='mica-options';
   for(const text of response.chips){
-    const b=document.createElement('button');b.type='button';b.textContent=text;
-    b.onclick=()=>ask(text);chips.append(b);
+    const b=control('',text);
+    b.textContent=text;chips.append(b);
   }
-  feed.append(chips);
+  if(response.chips.length)feed.append(chips);
   while(feed.children.length>42){feed.firstElementChild.remove();}
   return line;
 }
@@ -279,15 +386,15 @@ function sizeInput(){
   send.disabled=!!pending||input.readOnly||!input.value.trim();
   play.disabled=mic.disabled=!!pending;
 }
-async function ask(raw,spoken=false){
+async function ask(raw,spoken=false,fromLink=false){
   const q=raw.trim().slice(0,480);
   if(!q||pending)return;
   if(!spoken)interrupt();
   const turn=request;
   if(autoVoice){try{voice.prepare();}catch{}}
   greeting=false;panel.classList.remove('mica-welcome');
-  feed.querySelector('.mica-options')?.remove();
-  message(q,'mica-user');
+  feed.querySelectorAll('.mica-options,.mica-choices,.mica-lab-open,.mica-progress').forEach(el=>el.remove());
+  if(!fromLink)message(q,'mica-user');
   const dots=message('•••','mica-thinking');
   dots.setAttribute('aria-label','Mica réfléchit');
   input.value='';feed.scrollTop=feed.scrollHeight;
@@ -315,14 +422,20 @@ async function ask(raw,spoken=false){
     else sessionStorage.removeItem('mica-topic');
   }catch{}
   if(response.end)voice.stop();
-  if(panel.open&&!document.hidden&&(spoken||autoVoice))voice.speak(response.text,spoken&&!response.end);
+  if(panel.open&&!document.hidden&&(spoken||autoVoice))voice.speak(response.read||response.text,spoken&&!response.end);
   const line=addBot(response);
   if(unavailable||response.unavailable){
     const small=document.createElement('small');
     small.className='mica-backup-note';small.textContent='IA indisponible. Réponse du guide local.';
     line.prepend(small);
   }
-  feed.scrollTop=Math.min(feed.scrollHeight-feed.clientHeight,line.offsetTop-12);
+  const reveal=()=>{feed.scrollTop=Math.min(feed.scrollHeight-feed.clientHeight,line.offsetTop-12);};
+  reveal();
+  if(response.choices&&!spoken&&!fromLink){
+    const first=line.querySelector('button');
+    if(first)first.focus({preventScroll:true});
+  }
+  if(response.choices||response.example)setTimeout(()=>{if(lastReply===response&&panel.open&&Math.abs(feed.scrollTop-line.offsetTop)<80)reveal();},360);
   sizeInput();
 }
 own('form').onsubmit=e=>{e.preventDefault();if(!input.readOnly)ask(input.value);};
@@ -374,7 +487,19 @@ function closePanel(){
 }
 updateVoice('idle');
 entry.onclick=openPanel;own('close').onclick=closePanel;
-if(new URLSearchParams(location.search).get('mica')==='1')window.addEventListener('pageshow',()=>requestAnimationFrame(openPanel),{once:true});
+const launchMode=new URLSearchParams(location.search).get('mica');
+if(launchMode==='1'||launchMode==='ateliers'){
+  window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{
+    if(panel.open)return;
+    openPanel();
+    if(launchMode==='ateliers'){
+      panel.classList.remove('mica-welcome');
+      feed.replaceChildren();
+      greeting=false;
+      void ask(lessonTitle,false,true);
+    }
+  }),{once:true});
+}
 panel.oncancel=e=>{e.preventDefault();closePanel();};
 panel.onclick=e=>{if(e.target===panel)closePanel();};
 panel.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();closePanel();}});
