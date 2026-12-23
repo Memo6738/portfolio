@@ -1,4 +1,4 @@
-import {names,outline,normalize,mentions,card,quote} from './mica-answers.js?v=atelier-3';
+import {names,outline,normalize,mentions,card,quote} from './mica-answers.js?v=mobile-1';
 // Une consigne pratique s'appuie sur le besoin du visiteur. La vérification
 // finale reste celle du formateur, même quand le modèle improvise un exemple.
 export const checks={

@@ -363,3 +363,14 @@ html:has(#mica-panel[open]){overflow:hidden}
   .mica-example-text{line-height:1.45}
   #mica-panel .mica-line:has(.mica-verdict)+.mica-options button{min-height:37px;font-size:12px;padding:7px 10px}
 }
+
+/* Chaque étape du parcours reste utilisable au doigt ou au clavier. */
+#mica-panel .mica-route{max-width:100%;width:100%}
+.mica-route .mica-choice{position:relative;padding:9px 13px;border-color:#76dbd13b}
+.mica-route .mica-subject small{display:block;color:#9be9dd;font:450 12px/1.5 Geist,Arial,sans-serif}
+.mica-route .mica-choice:not(:last-child)::after{content:'';position:absolute;left:26px;top:100%;height:8px;width:1px;background:#7ceacf88}
+#mica-optional{display:block;color:var(--aqua);background:transparent;border:1px solid #86e3d346;
+  border-radius:14px;min-height:40px;padding:8px 13px;margin:0 6px 9px;
+  font:500 13px/1.4 Geist,Arial,sans-serif;cursor:pointer}
+#mica-optional[hidden]{display:none}
+#mica-optional:hover{background:#164551}

@@ -1,7 +1,8 @@
-import {names,outline,descriptions} from './mica-answers.js?v=atelier-3';
-import {checks,workshop,activity,introduce,serviceIdea} from './mica-workshop.js?v=atelier-3';
-import {tutor} from './mica-lessons.js?v=atelier-3';
-import {savedModel,reader} from './mica-installed.js?v=atelier-3';
+import {pathway} from './mica-pathway.js?v=mobile-1';
+import {normalize,names,outline,descriptions} from './mica-answers.js?v=mobile-1';
+import {checks,workshop,activity,introduce,serviceIdea} from './mica-workshop.js?v=mobile-1';
+import {tutor} from './mica-lessons.js?v=mobile-1';
+import {savedModel,reader} from './mica-installed.js?v=mobile-1';
 
 // Seule une installation française déjà utilisable est éligible.
 const french={expectedInputs:[{type:'text',languages:['fr']}],expectedOutputs:[{type:'text',languages:['fr']}]};
@@ -72,16 +73,36 @@ export function brain(onChange){
   async function ask(question,context,signal,guide){
     const q=clean(question);
     if(guide.end||signal.aborted)return null;
+    const about=normalize(q);
+    const identity=/\b(?:tu es|es tu) (?:une? )?(?:vraie? )?(?:ia|intelligence artificielle|chatgpt|gratuit|payant)\b/;
+    const how=/\b(?:(?:quelle ia|quel modele) utilises tu|comment (?:tu fonctionnes|fonctionnes tu)|(?:tu utilises|utilises tu) (?:un modele|chatgpt|une ia)|tes reponses sont elles generees)\b/;
+    const access=/\b(?:mica (?:est il |est )?(?:gratuit|payant)|(?:tu fonctionnes|fonctionnes tu|mica fonctionne) (?:sans internet|hors ligne))\b/;
+    if(identity.test(about)||how.test(about)||access.test(about)){
+      await discover();
+      if(signal.aborted)return null;
+      const engine={
+        guide:'Ici, mon petit réseau de neurones reconnaît les sujets de vos questions. Je compose votre parcours à partir des fiches de Mehmet. Je ne peux pas générer librement du texte sur cet appareil.',
+        native:'Ici, je peux générer des réponses avec l’IA déjà installée dans votre navigateur. Je reprends les tarifs et les coordonnées dans les fiches du portfolio.',
+        installed:'Ici, je peux générer des réponses avec un modèle déjà enregistré sur cet appareil. Je reprends les tarifs et les coordonnées dans les fiches du portfolio.'
+      };
+      return {text:engine[mode]+' La discussion est gratuite et reste sur cet appareil. Une fois la page chargée, le guide fonctionne même hors ligne.',
+        context,links:[],chips:['Créer mon parcours','Essayer un atelier']};
+    }
     const lesson=tutor(q,context,completed);
     if(lesson){
       history=exercise=null;
       return lesson;
     }
+    const business=activity(q);
+    const audience=business||sector;
+    const steps=pathway(q,context,audience);
+    if(steps){
+      sector=audience;history=exercise=null;
+      return steps;
+    }
     if(factual(q,guide))return null;
     await discover();
     if(signal.aborted)return null;
-    const business=activity(q);
-    const audience=business||sector;
     const plan=guide.context?.follow&&q.length<48?null:workshop(q,guide,exercise,audience);
     const key=plan?.key||guide.context?.key;
     if(business&&!plan&&q.length<90&&(/^(?:je suis|je tiens|je gère|j’ai|j'ai|je travaille|je possède|je représente|pour |et pour )/i.test(q)||!key)&&

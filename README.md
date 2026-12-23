@@ -6,6 +6,10 @@ Le radar donne accès à sept formations en IA et en automatisation. Le simulate
 
 ## Mica
 
+[Construire un parcours](https://memo6738.github.io/portfolio/?mica=parcours)
+
+Mica peut décomposer une demande en plusieurs tâches et les relier aux formations du portfolio. Par exemple, essayez « Extraire mes factures dans Excel et automatiser les relances », puis « Sans Excel », « Étape suivante » ou « Mon récapitulatif ». Les suggestions et les consignes sont des exemples à tester avec des données fictives. Mica ne lit aucun document personnel et ne lance aucune automatisation. Le bouton Copier met le texte dans le presse-papiers de votre appareil.
+
 [Essayer les sept mini-ateliers](https://memo6738.github.io/portfolio/?mica=ateliers)
 
 Chaque défi part d’une situation fictive. Choisissez une réponse pour obtenir une explication et un prompt à copier, ou un scénario pour n8n. La progression reste en mémoire sur la page en cours et se remet à zéro avec « Nouvelle discussion ». Mica peut également adapter un exercice au métier et à l’objectif mentionnés dans la conversation.
@@ -18,7 +22,9 @@ Mica traite les questions sur l’appareil du visiteur. Il choisit le moteur aut
 
 Les informations de contact et les tarifs viennent du guide. Les exemples générés peuvent contenir des erreurs. La discussion reste en mémoire. L’onglet retient le dernier sujet pour proposer de le reprendre, et la réinitialisation efface ce contexte.
 
-La voix reste facultative. Le micro nécessite une autorisation et charge la reconnaissance du français. Pour lire une réponse inédite, le navigateur peut charger la voix synthétique. Voir les [crédits des composants vocaux](assets/voix/CREDITS.txt).
+Sur téléphone, la voix est facultative. Pour dicter, le navigateur doit confirmer que le français est déjà disponible sur l’appareil et accepter le traitement local obligatoire. Pour la lecture, Mica sélectionne une voix française annoncée comme locale. Si l’une de ces fonctions manque, on peut continuer au clavier ou choisir explicitement de charger le module local correspondant pour cette page. La dictée représente environ 48 Mo et la voix environ 110 Mo.
+
+Sur ordinateur, le micro nécessite une autorisation et charge la reconnaissance du français à la demande. Pour lire une réponse inédite, le navigateur peut charger la voix synthétique. Voir les [crédits des composants vocaux](assets/voix/CREDITS.txt).
 
 ## Publication
 

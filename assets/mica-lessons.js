@@ -1,4 +1,4 @@
-import {names,tools,normalize,mentions,card} from './mica-answers.js?v=atelier-3';
+import {names,tools,normalize,mentions,card} from './mica-answers.js?v=mobile-1';
 
 // Les situations sont fictives. On explique le raisonnement même en cas d'erreur.
 const lessons={
