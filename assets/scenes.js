@@ -30,12 +30,13 @@ async function start(view) {
   const canvas=host.querySelector('canvas');
   const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
   renderer.setClearColor(0,0);
+  const budget=host.matches('.exhibit-stage')?1800000:Infinity;
   const draw=await factory(host,renderer);
   view.render=(dt,calm)=>{
     const w=host.clientWidth,h=host.clientHeight;
     if(!w||!h)return;
-    const dpr=Math.min(2.5,Math.max(1.75,devicePixelRatio));
-    const key=[w,h,dpr,calm,host.dataset.selected,window.MCA?.sel,window.MCA?.coreExpanded,window.MCA?.service,window.MCA?.plan,window.MCA?.revision,host.dataset.pose,host.dataset.fault].join('/');
+    const dpr=Math.min(2.5,Math.sqrt(budget/(w*h)),Math.max(1.75,devicePixelRatio));
+    const key=[w,h,dpr,calm,host.dataset.selected,window.MCA?.sel,window.MCA?.coreExpanded,window.MCA?.service,window.MCA?.plan,window.MCA?.revision,host.dataset.pose,host.dataset.step,host.dataset.fault].join('/');
     if(calm && key===view.state)return;
     view.state=key;
     if(w!==view.w||h!==view.h||dpr!==view.dpr){
@@ -50,16 +51,17 @@ async function start(view) {
 }
 add('.radar-stage',makeRadar);
 add('.course-orb',makeCourseLogo);
-add('#core-toggle',async(...args)=>(await import('./studio.js?v=voix')).makeStudio(...args));
-add('.net-model',async(...args)=>(await import('./studio.js?v=voix')).makeNetwork(...args));
-add('.time-model',async(...args)=>(await import('./passages.js?v=studio')).makeChronicle(...args));
-add('.paper-model',async(...args)=>(await import('./passages.js?v=studio')).makePaper(...args));
+add('#core-toggle',async(...args)=>(await import('./studio.js?v=galerie-1')).makeStudio(...args));
+add('.exhibit-stage',async(...args)=>(await import('./gallery-3d.js?v=galerie-1')).makeGallery(...args));
+add('.net-model',async(...args)=>(await import('./studio.js?v=galerie-1')).makeNetwork(...args));
+add('.time-model',async(...args)=>(await import('./passages.js?v=galerie-1')).makeChronicle(...args));
+add('.paper-model',async(...args)=>(await import('./passages.js?v=galerie-1')).makePaper(...args));
 let travel;
 if(document.body.classList.contains('portfolio')) {
   const enable=()=>{
     if(preference.matches||travel)return;
-    import('./passages.js?v=studio').then(({passages})=>{
-      travel=passages(el=>loadView(views.get(el.querySelector('#core-toggle,.net-model'))));
+    import('./passages.js?v=galerie-1').then(({passages})=>{
+      travel=passages(el=>loadView(views.get(el.querySelector('#core-toggle,.exhibit-stage,.net-model'))));
     })
       .catch(error=>console.warn('Défilement classique',error));
   };

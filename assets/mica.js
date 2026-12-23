@@ -205,6 +205,9 @@ function intro(){
     key=selected;
     text='Vous regardez « '+names[key]+' ». Expliquez-moi votre projet et je vous orienterai vers le bon service.';
     chips=[key==='training'?'Quelle formation choisir ?':key==='network'?'Tester le réseau':key==='auto'?'Apprendre n8n':'Quels services ?','Quel tarif ?','Contacter Mehmet'];
+  }else if(section==='realisations'){
+    text='Vous voulez savoir ce que je sais faire ? Posez-moi une question sur les services de Mehmet ou choisissez un atelier à essayer.';
+    chips=['Quels services ?','Créer mon parcours','Tester le réseau','Contacter Mehmet'];
   }else if(section==='reseau'){
     key='network';text='Vous avez une panne à résoudre ou vous voulez comprendre le réseau ? Je peux vous expliquer les interventions de Mehmet et son simulateur.';
   }else if(section==='apropos')text='Vous voulez en savoir plus sur Mehmet ? Je peux vous présenter son parcours et ses activités.';
@@ -589,7 +592,7 @@ if(innerWidth>985&&portfolio&&!location.hash&&!calm()){
 window.addEventListener('scroll',()=>{scrollMoment=clock();},{passive:true});
 async function animate(){
   try{
-    const {makeCompanion}=await import('./studio.js?v=voix');
+    const {makeCompanion}=await import('./studio.js?v=galerie-1');
     const canvas=face.querySelector('canvas'),render=makeCompanion(canvas);
     let last=0,idle=false,visible=true;
     const frame=now=>{

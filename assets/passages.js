@@ -166,6 +166,47 @@ function iris() {
 }
 
 
+// Travelling entre les cadres d’une galerie lumineuse.
+function exhibition(){
+  const shot=view(59),{scene,camera}=shot,rand=randomSource(8506);
+  const frames=batch(),specks=batch(),tracks=batch();
+  const sea=color(0x66ffde),sky=color(0x549fff),white=color(0xe0ffff);
+  scene.fog=new T.FogExp2(0x081b30,.055);
+  function frame(z){
+    const roll=.66*sin(z*.154)+z*.043,a=cos(roll),b=sin(roll);
+    return (x,y)=>v(a*x-b*y+sin(z*.19),a*y+b*x,-z);
+  }
+  for(let i=0;i<18;i++){
+    const z=i*2.9-4,pos=frame(z),tint=i%3?sky:sea;
+    const rect=new T.CurvePath();
+    const corners=[[-4,-2.5],[4,-2.5],[4,2.5],[-4,2.5]];
+    corners.forEach(([x,y],j)=>{
+      rect.add(new T.LineCurve3(pos(x,y),pos(...corners[(j+1)%4])));
+      if((j+i)%2===0)glow(scene,pos(x,y),tint,2,2,.56);
+      frames.path(1,t=>pos(x*(1-t*.16),y),white);
+      frames.path(1,t=>pos(x,y*(1-t*.19)),white);
+    });
+    const trace=(t,k)=>rect.getPoint(t).multiplyScalar(1+k).setZ(-z);
+    for(let j=0;j<5;j++)frames.path(104,t=>trace(t,j*.044),tint.clone().multiplyScalar(j?.13:.92));
+    ribbon(scene,104,(t,j)=>trace(t,j*.12),(_,j)=>tint.clone().multiplyScalar(j?0:.45),.8,true);
+    for(let j=0;j<40;j++)frames.path(1,t=>pos(j*.19-3.74,2.7+t*(j%5?.048:.17)),tint);
+  }
+  for(let i=0;i<1050;i++){
+    const z=rand()*50,x=(rand()-.5)*11,y=(rand()-.5)*8;
+    specks.point(frame(z)(x,y),rand()>.5?sea:white);
+    if(i%11===0)tracks.path(10,t=>frame(z+4*t)(x,y),t=>sky.clone().multiplyScalar(t*.51));
+  }
+  frames.draw(scene);specks.draw(scene,.85,.085);tracks.draw(scene);
+  glow(scene,v(0,0,-38),0x51d5ff,24,17,.92);
+  shot.move=(t,fit)=>{
+    const z=-9+42*t;
+    camera.position.copy(frame(z)(.75*sin(t*TAU),.4*cos(t*TAU)));
+    camera.lookAt(frame(z+10)(0,0));
+    camera.rotateZ(.69*sin(z*.154)+z*.043-.36*fit);
+  };
+  return shot;
+}
+
 // Survol du circuit. Les pistes changent de direction à 45° autour du processeur.
 function board() {
   const shot=view(52),{scene,camera}=shot,rand=randomSource(456);
@@ -436,7 +477,7 @@ function letter() {
 export function passages(warmView) {
   const chapters=[...document.querySelectorAll('#contenu > section')];
   const panels=chapters.map(el=>el.firstElementChild);
-  const factories=[iris,board,timeline,letter],shots=[];
+  const factories=[iris,exhibition,board,timeline,letter],shots=[];
   if(chapters.length!==factories.length+1)return;
   const layer=document.createElement('div');
   layer.className='passage';layer.hidden=true;layer.setAttribute('aria-hidden','true');
@@ -563,7 +604,7 @@ export function passages(warmView) {
     const direction=departing?1:-1;
     const dive=i===0&&departing;
     if(dive)el.style.setProperty('--leave',1-ease(edge,.066,.136));
-    const horiz=[1,-1,1,-1][i]*direction;
+    const horiz=(i%2?-1:1)*direction;
     const scale=dive?1+q*1.52:1-.31*q;
     el.style.transformOrigin=dive?focus.origin:'50% 50%';
     const y=delta+direction*edge*distance+q*(dive?focus.dy:-direction*innerHeight*.09);
