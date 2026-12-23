@@ -8,6 +8,10 @@ Le radar donne accès à sept formations en IA et en automatisation. Le simulate
 
 [Essayer la discussion](https://memo6738.github.io/portfolio/?mica=discussion)
 
+Pour essayer les questions de suivi, dites « Je tiens un restaurant et je voudrais plus de clients », puis « Le midi » et « Sur Instagram ». Une fois le brouillon affiché, « Finalement, plutôt le soir » modifie le créneau. Si une question sur les tarifs interrompt la discussion, « Reprendre mon projet » permet de revenir au sujet.
+
+Mica choisit ses questions en fonction des informations déjà données. Le guide peut notamment aider à préciser un projet de site, une formation en équipe, une automatisation ou une publication. Il tient compte des formulations récentes pour limiter les répétitions. La commande « Répète » permet toujours de relire la dernière réponse à l’identique.
+
 Exemple de conversation à essayer dans l’ordre
 
 1. « Je dois relancer un client qui ne répond plus à mon devis depuis dix jours. »
