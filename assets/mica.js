@@ -2,7 +2,7 @@ import {lessonTitle} from './mica-lessons.js?v=conversation-1';
 import {answer,names,tools,conversationAnswer} from './mica-answers.js?v=conversation-1';
 import {createVoice,mobile} from './mica-voice.js?v=conversation-1';
 
-import {brain} from './mica-intelligence.js?v=conversation-1';
+import {brain} from './mica-intelligence.js?v=rebond-1';
 const root=new URL('../',import.meta.url);
 const course=document.querySelector('.course-orb')?.dataset.tool;
 const portfolio=document.body.classList.contains('portfolio');

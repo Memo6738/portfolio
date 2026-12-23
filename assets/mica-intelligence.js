@@ -1,3 +1,4 @@
+import {explore,refine} from './mica-conversation.js?v=rebond-1';
 import {clarify,chat,preferences,remember} from './mica-dialogue.js?v=conversation-1';
 import {draft} from './mica-drafts.js?v=conversation-1';
 import {pathway} from './mica-pathway.js?v=conversation-1';
@@ -89,8 +90,9 @@ export function brain(onChange){
     if(signal.aborted)return null;
     const turn=response||fallback;
     remember(profile,turn,revised);
+    const reply=refine(profile,revised,turn,spoken);
     memo=profile;
-    return response||(corrected&&!spoken?fallback:null);
+    return reply!==turn?reply:response||(corrected&&!spoken?fallback:null);
   }
   async function respond(question,context,signal,guide,profile,spoken){
     const q=clean(question);
@@ -112,11 +114,17 @@ export function brain(onChange){
     }
     const lesson=tutor(q,context,completed);
     if(lesson){
+      profile.project=null;
       history=exercise=null;recent=[];
       return lesson;
     }
     const business=activity(q);
     const audience=business||sector;
+    const focus=explore(q,context,audience,profile);
+    if(focus){
+      sector=audience;history=exercise=null;recent=[];
+      return focus;
+    }
     const writing=draft(q,context,audience);
     const direct=writing||(!spoken||!guide.context?.follow)&&chat(q,context,guide,audience,profile);
     if(direct){
