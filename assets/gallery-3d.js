@@ -25,109 +25,6 @@ function label(text,w=512){
   });
 }
 
-// Aperçu illustré, sans nom de client ni numéro d’appareil.
-function dashboard(){
-  return texture(1400,850,(c,w,h)=>{
-    const bg=c.createLinearGradient(0,0,w,h);
-    bg.addColorStop(0,'#1c4056');bg.addColorStop(.48,'#0a1a33');bg.addColorStop(1,'#0c2940');
-    c.fillStyle=bg;c.fillRect(0,0,w,h);
-    const text=(s,x,y,px,color='#effbff',weight=500)=>{
-      c.font=weight+' '+px+'px Geist,Arial';c.fillStyle=color;c.fillText(s,x,y);
-    };
-    const rect=(x,y,w,h,r,col)=>{
-      c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=col;c.fill();
-    };
-    const aqua='#76f5d6',slate='#a5c5dc';
-    rect(0,0,w,109,0,'#07182c');
-    rect(38,33,45,45,12,aqua);
-    text('T',50,68,35,'#081c30',850);text('TeoPro',98,71,44,'#efffff',750);
-    text('Tableau de bord',365,65,25,aqua);text('Réparations',634,65,25,slate);
-    text('Clients',854,65,25,slate);text('FR    /    TR',1192,65,24,slate);
-    rect(365,104,197,5,2,aqua);
-    text('Réparations',48,232,69,'#efffff',620);
-    rect(1002,161,352,82,41,aqua);text('+  Prise en charge',1050,214,31,'#0b2132',650);
-    const columns=[
-      ['À traiter','#65c6ff',['Vélo électrique','Batterie en panne'],['Tablette','Écran fissuré']],
-      ['Attente pièce','#ffbe71',['Téléphone','Écran à remplacer']],
-      ['Prêtes à récupérer',aqua]
-    ];
-    columns.forEach(([title,col,...jobs],i)=>{
-      const x=45+i*443;
-      rect(x,310,421,488,24,'#35597570');
-      rect(x+23,356,16,16,8,col);
-      text(title,x+58,376,33,'#f1f8ff',600);
-      jobs.forEach(([name,detail],j)=>{
-        const y=412+j*190;
-        rect(x+18,y,384,171,20,'#0b2035');rect(x+18,y+28,5,110,3,col);
-        text(name,x+45,y+59,32,'#ecfbff',600);
-        text(detail,x+45,y+105,26,slate);
-        rect(x+46,y+133,112,7,3,col);rect(x+170,y+133,70,7,3,'#36516b');
-      });
-      if(!jobs.length){
-        c.lineWidth=7;c.strokeStyle=aqua;c.beginPath();c.arc(x+204,556,56,0,TAU);c.stroke();
-        c.beginPath();c.moveTo(x+179,554);c.lineTo(x+198,573);c.lineTo(x+233,535);c.stroke();
-        text('À jour',x+163,674,31,slate);
-      }
-    });
-    const gloss=c.createLinearGradient(0,0,310,800);
-    gloss.addColorStop(0,'#ffffff0d');gloss.addColorStop(.55,'#ffffff03');gloss.addColorStop(.552,'#ffffff00');
-    c.fillStyle=gloss;c.fillRect(0,0,w,h);
-  });
-}
-
-function laptop(root){
-  const deck=group(root,0,-1.78,0);
-  box(deck,7.92,.22,4.92,steel,0,0,0,.108);
-  box(deck,7.83,.07,4.8,graphite,0,-.116,0,.035);
-  box(deck,1.58,.058,.1,graphite,0,.077,2.44,.028);
-  box(deck,7.24,.056,2.47,black,0,.1,-.74,.026);
-  for(const s of [-1,1]){
-    for(let i=0;i<3;i++)box(deck,.027,.093,.34,black,3.951*s,.006,-1.77+i*.54,.013);
-    drum(deck,.112,1.27,graphite,2.72*s,.108,-2.323).rotation.z=PI/2;
-    box(deck,.028,.05,.2,neon,s*3.955,0,.31,.013);
-  }
-  // Les touches sont instanciées pour tenir en un seul appel de dessin.
-  const keys=[];
-  for(let j=0;j<6;j++){
-    const widths=j===5?[1,1,1,1,5,1,1,1,1,1,1]:[1+j*.21,...Array(13).fill(1),1-j*.21];
-    let x=-3.52;
-    for(const width of widths){
-      const size=width*7.04/15;
-      if(size>.1)keys.push([x+size*.5,-1.742+j*.397,size-.042]);
-      x+=size;
-    }
-  }
-  const cap=box(deck,1,.072,.355,black,0,0,0,.035);
-  const keyboard=new T.InstancedMesh(cap.geometry,cap.material,keys.length);
-  deck.remove(cap);deck.add(keyboard);
-  keys.forEach(([x,z,width],i)=>keyboard.setMatrixAt(i,new T.Matrix4().makeScale(width,1,1).setPosition(x,.162,z)));
-  const letters=texture(1510,600,c=>{
-    c.fillStyle='#cee5f9';c.font='500 33px Arial';c.textAlign='center';
-    const rows=['·1234567890−+=⌫','⇥AZERTYUIOP^$*','⇧QSDFGHJKLM%↵','⇧WXCVBN,;:!⇧','⌘⌥⌃','⌃⌥⌘'];
-    keys.forEach(([x,z],i)=>{
-      const col=i%15,row=Math.floor(i/15);
-      c.fillText(rows[row]?.[col]||'·',755+x*1510/7.04,310+(z+.749)*600/2.39);
-    });
-  });
-  image(deck,7.04,2.39,letters,0,.202,-.749).rotation.x=-PI/2;
-  box(deck,2.85,.02,1.58,graphite,0,.108,1.418,.01);
-  box(deck,2.79,.019,1.53,steel,0,.112,1.418,.009);
-  const hinge=group(deck,0,.16,-2.32);
-  box(hinge,7.91,4.83,.18,steel,0,2.415,0,.087);
-  box(hinge,7.81,4.72,.083,glass,0,2.405,.077,.041);
-  image(hinge,7.53,4.38,dashboard(),0,2.416,.122,false);
-  ball(hinge,.055,graphite,0,4.69,.105);
-  ball(hinge,.021,sky,0,4.69,.153);
-  image(hinge,1.66,.416,label('MCA'),0,2.415,-.095).rotation.y=PI;
-  glow(hinge,blue,7,1.7,.26,0,.38,.16);
-  box(deck,4.6,.02,.032,neon,0,-.052,2.454,.008);
-  return {deck,hinge,yaw:-.46,pitch:.29,size:.936,update(t,p,a,arrive){
-    hinge.rotation.x=lerp(1.565,-.185,(1-a)*arrive);
-    deck.position.y=-1.85+1.6*a;
-    deck.position.z=.42+.31*arrive;
-  }};
-}
-
 function companion(root){
   const model=sculpture();
   root.add(model.root);
@@ -295,7 +192,7 @@ export function makeGallery(host,renderer){
   const cam=new T.PerspectiveCamera(24,1,.1,65);
   cam.position.z=18;
   const input=gesture(host,Infinity);
-  const factory=[laptop,companion,radar,network,workflow],models=[];
+  const factory=[companion,radar,network,workflow],models=[];
   const set=group(scene),glints=dust(set,13,7.6,6.1,460,0x93dfff);
   const halo=group(set,0,.07,-3.7);
   hatch(halo,4.05,.185,180,0x85e2ff,.63,false);
@@ -321,24 +218,6 @@ export function makeGallery(host,renderer){
   }
   glow(base,0x32ffe1,8.5,.91,.29,0,0,0);
   glow(base,0x60baff,11,1.9,.18,0,0,-.4);
-  // Limiter le cadrage aux coins des deux parties de l’ordinateur,
-  // même lorsque l’écran est orienté vers l’arrière.
-  const point=v();
-  function frameLaptop({root,deck,hinge}){
-    root.updateWorldMatrix(true,true);
-    let scale=1;
-    const halfHeight=.936*Math.tan(cam.fov*PI/360);
-    for(const side of [-1,1])for(const end of [-1,1]){
-      const measure=(part,x,y,z)=>{
-        point.set(x,y,z).applyMatrix4(part.matrixWorld);
-        const limit=Math.max(Math.abs(point.y),Math.abs(point.x)/cam.aspect)/halfHeight;
-        scale=Math.min(scale,cam.position.z/Math.max(1,limit+point.z));
-      };
-      measure(deck,4*side,0,2.46*end);
-      measure(hinge,4*side,end>0?4.85:0,.12);
-    }
-    root.scale.multiplyScalar(scale);
-  }
   let current=-1,phase=0,turn=0,tilt=0,feature=0;
   const reset=document.getElementById('exhibit-reset');
   reset.addEventListener('click',input.reset);
@@ -370,7 +249,6 @@ export function makeGallery(host,renderer){
     root.position.y=.065*sin(1.63*t)-.56*(1-arrive);
     root.rotation.set(x,y,.021*sin(t*.71)-.22*(1-arrive),'YXZ');
     update(t,p,feature,arrive,step);
-    if(current===0)frameLaptop(models[current]);
     base.rotation.y=-t*.17+.92*(1-arrive);
     orbital.rotation.z=.16*t+PI*(1-arrive);
     glints.rotation.z=-t*.034;

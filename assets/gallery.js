@@ -4,17 +4,6 @@
   const byId=id=>document.getElementById('exhibit-'+id);
   const projects=[
     {
-      slug:'teopro',name:'TeoPro',type:'Application métier',title:'TeoPro',
-      icon:'M4 17V5h16v12M2 17h20l-1 2H3zM8 13v-2m4 2V8m4 5v-3',
-      intro:'De la prise en charge au retrait, j’ai réuni le suivi des réparations dans un tableau de bord en français et en turc.',
-      action:['Refermer l’écran','Ouvrir l’écran'],cta:'Tester TeoPro',
-      link:'https://memo6738.github.io/portfolio/teopro-demo/',
-      detail:[
-        'Dans un atelier, comment savoir en un coup d’œil quels appareils attendent une pièce et lesquels sont prêts à rendre ?',
-        'J’ai organisé les dossiers par étape. Essayez de créer une prise en charge, puis retrouvez-la dans le tableau de bord. La démo utilise des clients fictifs et n’envoie aucun message.',
-        'Interface web bilingue, formulaires et suivi des statuts en JavaScript.'
-      ]
-    },{
       slug:'mica',name:'Mica',type:'Assistant conversationnel',title:'Mica',
       icon:'M5 6h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2ZM12 6V3m-1 0h2M8 11v2m8-2v2m-6 3q2 1.5 4 0M1 11v4m22-4v4',
       intro:'J’ai créé un assistant qui suit la conversation et aide chaque visiteur à choisir une formation ou un service.',
@@ -71,7 +60,7 @@
   function updateAction(){
     const project=projects[active];
     const label=project.action[step]||project.action[0];
-    const tool=active===2?window.MCA.TOOLS[step][0]:'';
+    const tool=projects[active].slug==='radar'?window.MCA.TOOLS[step][0]:'';
     act.textContent=tool?tool+' →':label;
     if(tool)demo.title='Ouvrir le radar sur '+tool;
     else demo.removeAttribute('title');
@@ -96,11 +85,8 @@
     const cta=project.link?demo:tryIt;
     demo.hidden=!project.link;tryIt.hidden=!!project.link;
     cta.innerHTML=project.cta+' <span aria-hidden="true">↗</span>';
-    if(project.link){
-      demo.href=project.link;
-      demo.target=project.link.startsWith('#')?'_self':'_blank';
-    }
-    if(i===4)tryIt.dataset.lab='workflow';
+    if(project.link)demo.href=project.link;
+    if(project.slug==='n8n')tryIt.dataset.lab='workflow';
     else delete tryIt.dataset.lab;
     if(!init){
       if(window.MCA?.sfx?.on)window.MCA.sfx.tick();
@@ -119,14 +105,14 @@
     if(rail.contains(e.target))tabs[active].focus({preventScroll:true});
   });
   stage.onclick=act.onclick=()=>{
-    step=(step+1)%(active===2?window.MCA.TOOLS.length:2);
+    step=(step+1)%(projects[active].slug==='radar'?window.MCA.TOOLS.length:2);
     updateAction();
     if(window.MCA?.sfx?.on)window.MCA.sfx.ping(active,.38);
   };
   demo.onclick=()=>{
-    if(active===2)document.querySelectorAll('.radar-node')[step]?.click();
+    if(projects[active].slug==='radar')document.querySelectorAll('.radar-node')[step]?.click();
   };
-  tryIt.onclick=()=>{if(active===1)document.getElementById('mica-launch')?.click();};
+  tryIt.onclick=()=>{if(projects[active].slug==='mica')document.getElementById('mica-launch')?.click();};
   byId('more').onclick=()=>{
     const p=projects[active];
     byId('detail-title').textContent=p.title;
