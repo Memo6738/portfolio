@@ -690,3 +690,6 @@ export function makeCompanion(canvas) {
     update(time,p,0,mood);renderer.render(scene,camera);
   };
 }
+
+// Les objets de la galerie utilisent les mêmes matériaux, gestes et articulations que Mica.
+export {group,mesh,box,ball,drum,ring,cable,texture,glow,hatch,dust,setup,gesture,sculpture,coach,alloy,paint,lit,v};

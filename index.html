@@ -20,15 +20,17 @@
   <link rel="stylesheet" href="style.css?v=studio">
   <link rel="stylesheet" href="assets/radar.css">
   <link rel="stylesheet" href="assets/atelier.css">
+  <link rel="stylesheet" href="assets/gallery.css?v=galerie-1">
   <script type="importmap">{"imports":{"three":"./assets/vendor/three.module.min.js"}}</script>
   <script defer src="assets/marks.js"></script>
   <script defer src="script.js?v=studio"></script>
   <script defer src="assets/contact.js"></script>
   <script defer src="assets/atelier.js"></script>
   <script defer src="assets/terminal.js"></script>
-  <script type="module" src="assets/scenes.js?v=voix"></script>
+  <script defer src="assets/gallery.js?v=galerie-1"></script>
+  <script type="module" src="assets/scenes.js?v=galerie-1"></script>
   <link rel="stylesheet" href="assets/mica.css?v=conversation-1">
-  <script type="module" src="assets/mica.js?v=rebond-1"></script>
+  <script type="module" src="assets/mica.js?v=galerie-1"></script>
 </head>
 <body class="portfolio">
   <a class="skip-link" href="#contenu">Aller au contenu</a>
@@ -37,7 +39,7 @@
       <a class="brand-symbol" href="#accueil" aria-label="Mehmet Can Aslan, accueil">MCA</a>
       <nav id="menu" aria-label="Navigation principale">
         <a href="#formations">Formations</a><a href="#services">Services</a>
-        <a href="#reseau">Réseau</a><a href="#apropos">Parcours</a>
+        <a href="#realisations">Réalisations</a><a href="#reseau">Réseau</a><a href="#apropos">Parcours</a>
       </nav>
       <div class="utilities">
         <button type="button" class="snd" id="snd" aria-pressed="false" aria-label="Son d’ambiance"><b class="eq"><i></i><i></i><i></i><i></i></b><span>Son</span></button>
@@ -153,6 +155,42 @@
         </div>
       </div>
     </section>
+    <section class="chapter wrap" id="realisations" aria-labelledby="gallery-title">
+      <div class="exhibit">
+        <div class="exhibit-head">
+          <h2 id="gallery-title">Mes <em>réalisations.</em></h2>
+          <div class="exhibit-arrows">
+            <button type="button" aria-label="Réalisation précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+            <span aria-hidden="true"><b id="exhibit-count">01</b> / 05</span>
+            <button type="button" aria-label="Réalisation suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+          </div>
+        </div>
+        <div class="exhibit-view">
+          <button type="button" class="exhibit-stage" data-selected="0" data-step="0" aria-label="Refermer l’écran de TeoPro" aria-describedby="exhibit-help" disabled>
+            <img class="exhibit-poster" loading="lazy" src="assets/gallery/teopro.webp" alt="">
+            <canvas aria-hidden="true"></canvas>
+          </button>
+          <div class="exhibit-tools">
+            <span id="exhibit-help">Glissez pour tourner<span class="spoken"> ou utilisez les flèches haut et bas. Échap réinitialise la vue.</span></span>
+            <button type="button" id="exhibit-act">Refermer l’écran</button>
+            <button type="button" id="exhibit-reset" aria-label="Réinitialiser la vue" title="Réinitialiser la vue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+          </div>
+        </div>
+        <div class="exhibit-copy">
+          <div aria-live="polite" aria-atomic="true">
+            <p class="eyebrow"><i></i><span id="exhibit-type">Application métier</span></p>
+            <h3 id="exhibit-name">TeoPro</h3>
+            <p id="exhibit-intro">De la prise en charge au retrait, j’ai réuni le suivi des réparations dans un tableau de bord en français et en turc.</p>
+          </div>
+          <div class="actions">
+            <a class="button primary" id="exhibit-demo" href="https://memo6738.github.io/portfolio/teopro-demo/" target="_blank" rel="noopener">Tester TeoPro <span aria-hidden="true">↗</span></a>
+            <button class="button primary" id="exhibit-try" type="button" hidden></button>
+            <button class="text-link" type="button" id="exhibit-more" aria-haspopup="dialog">Le projet <span aria-hidden="true">＋</span></button>
+          </div>
+        </div>
+        <div class="exhibit-rail" role="group" aria-label="Sélectionner une réalisation"></div>
+      </div>
+    </section>
     <section class="chapter wrap" id="reseau" aria-labelledby="net-title">
       <div class="split">
         <div class="network-info">
@@ -236,6 +274,14 @@
       </div>
     </section>
   </main>
+  <dialog id="exhibit-detail" aria-labelledby="exhibit-detail-title">
+    <button type="button" class="exhibit-close" autofocus aria-label="Fermer les détails">×</button>
+    <h2 id="exhibit-detail-title"></h2>
+    <h3>Le besoin</h3><p></p>
+    <h3>Ma solution</h3><p></p>
+    <h3>Les outils</h3><p></p>
+    <a class="text-link" href="#contact">Parler d’un projet similaire <span aria-hidden="true">↗</span></a>
+  </dialog>
   <footer class="footer wrap"><a class="brand-symbol" href="#accueil" aria-label="Retour à l’accueil">MCA</a><p>© <span id="year">2026</span> Mehmet Can Aslan · Freelance</p><a class="back-top" href="#accueil">Retour en haut <span aria-hidden="true">↑</span></a></footer>
 </body>
 </html>
