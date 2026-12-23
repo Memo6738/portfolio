@@ -52,7 +52,7 @@ async function start(view) {
 add('.radar-stage',makeRadar);
 add('.course-orb',makeCourseLogo);
 add('#core-toggle',async(...args)=>(await import('./studio.js?v=galerie-1')).makeStudio(...args));
-add('.exhibit-stage',async(...args)=>(await import('./gallery-3d.js?v=galerie-1')).makeGallery(...args));
+add('.exhibit-stage',async(...args)=>(await import('./gallery-3d.js?v=galerie-2')).makeGallery(...args));
 add('.net-model',async(...args)=>(await import('./studio.js?v=galerie-1')).makeNetwork(...args));
 add('.time-model',async(...args)=>(await import('./passages.js?v=galerie-1')).makeChronicle(...args));
 add('.paper-model',async(...args)=>(await import('./passages.js?v=galerie-1')).makePaper(...args));
