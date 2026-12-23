@@ -6,6 +6,20 @@ Le radar donne accès à sept formations en IA et en automatisation. Le simulate
 
 ## Mica
 
+[Essayer la discussion](https://memo6738.github.io/portfolio/?mica=discussion)
+
+Exemple de conversation à essayer dans l’ordre
+
+1. « Je dois relancer un client qui ne répond plus à mon devis depuis dix jours. »
+2. « Plus court et plus chaleureux. »
+3. « En SMS. »
+
+Mica peut également préparer un exemple de publication, comparer deux outils ou aider à préciser un besoin de dépannage. Les brouillons restent à relire. Aucune action commerciale n’est déclenchée par le chat.
+
+Le mode guide combine le classement des questions, des règles de dialogue et des formulations adaptées à la tâche. Il peut se tromper ou mal comprendre une relance. La génération libre dépend de la présence d’un modèle local compatible. L’IA intégrée du navigateur peut reprendre jusqu’à quatre échanges récents sur le même sujet.
+
+Un prénom communiqué dans la discussion, le métier et le brouillon en cours restent en mémoire sur la page. « Nouvelle discussion » efface ce contexte et les messages affichés. Seul l’identifiant du dernier sujet peut être repris dans le même onglet.
+
 [Construire un parcours](https://memo6738.github.io/portfolio/?mica=parcours)
 
 Mica peut décomposer une demande en plusieurs tâches et les relier aux formations du portfolio. Par exemple, essayez « Extraire mes factures dans Excel et automatiser les relances », puis « Sans Excel », « Étape suivante » ou « Mon récapitulatif ». Les suggestions et les consignes sont des exemples à tester avec des données fictives. Mica ne lit aucun document personnel et ne lance aucune automatisation. Le bouton Copier met le texte dans le presse-papiers de votre appareil.
