@@ -533,6 +533,24 @@ function closePanel(){
 }
 updateVoice('idle');
 entry.onclick=openPanel;own('close').onclick=closePanel;
+// Le labo transmet uniquement le thème et le conseil calculé sur cette page.
+if(portfolio && window.MCA)window.MCA.labCoach=(key,text,resume)=>{
+  greeting=false;
+  openPanel();
+  panel.classList.remove('mica-welcome');
+  feed.querySelectorAll('.mica-options,.mica-choices,.mica-lab-open,.mica-progress,.mica-resume').forEach(el=>el.remove());
+  context={key};
+  const tool=key==='n8n'||key==='chatgpt';
+  const direct=tool?['Explorer la formation','formations/'+key+'/']:
+    key==='network'?['Explorer le réseau','#reseau']:['Découvrir le service','#s4'];
+  const line=addBot({text,verdict:'Votre atelier avec Mica',links:[direct],context,
+    chips:tool?['Un exemple concret ?','Voir le programme']:['Un exemple concret ?','Demander un devis']});
+  const back=element('button','mica-resume','Revenir au labo');
+  back.type='button';
+  back.onclick=()=>{closePanel();resume();};
+  line.append(back);
+  feed.scrollTop=line.offsetTop;
+};
 const launchMode=new URLSearchParams(location.search).get('mica');
 if(['1','ateliers','parcours','discussion'].includes(launchMode)){
   window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{

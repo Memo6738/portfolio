@@ -39,7 +39,7 @@ Le halo reste derrière les objets. Un filet fin sépare les offres. Le radar pi
 - Sur ordinateur, réserver 43 % de la grille de l’accueil à la présentation et 57 % au radar. Le survol ou le focus remplace la présentation par l’atelier. La touche Échap ramène à la présentation.
 - Jusqu’à 820 px inclus, garder le nom, les métiers et le radar à une position stable. La fiche de l’outil apparaît en dessous. Mica rejoint la barre du haut pour dégager le texte. Les commandes du son et du terminal passent dans le menu.
 - Les services utilisent une liste dépliable et une scène 3D que l’on peut faire tourner ou décomposer. Sur téléphone, les cinq choix avec libellés précèdent le modèle et la description. Le premier choix est la formation.
-- « Essayer un atelier » ouvre les exercices locaux de rédaction, de diagnostic et d’automatisation. La demande reprend le sujet du service ou de l’exercice choisi. Mica conserve son propre contexte.
+- « Explorer le labo » ouvre cinq exercices locaux. Les boutons des services et de la galerie ciblent l’exercice associé. La demande reprend le sujet du service ou de l’exercice choisi. Mica conserve son propre contexte.
 - Conserver les identifiants des sections, les sept liens vers les formations et les cinq identifiants de services. Les scènes et les liens de Mica s’en servent.
 
 ## Voix et limites
@@ -50,6 +50,17 @@ Le halo reste derrière les objets. Un filet fin sépare les offres. Le radar pi
 
 Prévoir des boutons nommés, des repères de focus, un usage tactile et une navigation par les flèches. Garder les actions accessibles indépendamment du survol. Vérifier la lisibilité à partir de 320 px, les deux côtés du seuil de 820 px, la réduction des animations et le passage de Mica ou d’un atelier au contact. Ne transmettre aucun message de test.
 
+## Laboratoire interactif
+
+Un atelier de poterie fictif à Haguenau relie les cinq exercices. La fenêtre accessible depuis `#labo` présente une seule tâche à la fois. Les couleurs signalent l’exercice actif et les coches signalent la progression. Le texte des démonstrations, les décisions et les corrections viennent de `assets/labo-cas.js`.
+
+- Sur ordinateur, les choix et les conseils de Mica sont à gauche. La scène et le résultat se lisent à droite. Jusqu’à 880 px, l’objet précède les commandes et le résultat suit le conseil.
+- Les objets changent avec les étapes de l’exercice. La rotation se pilote par glissement et par boutons. Sans WebGL, le symbole de Mica remplace la scène. Les cinq exercices restent accessibles. La vue ne se dessine que lorsque la fenêtre et la scène sont visibles.
+- Les réponses sont fictives. Le quiz compte les réussites au premier essai. Mica s’appuie sur les corrections pour orienter le visiteur. La progression reste en mémoire tant que la page reste chargée.
+- Contrôler la logique locale avec `node --test tests/labo.mjs`, puis vérifier la reprise depuis Mica, les changements d’onglet et les destinations du formulaire dans un navigateur.
+
 ## Dernière mise à jour
 
 23 décembre 2026 — Refonte de l’accueil et des cinq services. Contrôle dans Chrome sur ordinateur et en simulation mobile, avec vérification des liens du radar, des ateliers, de Mica et des interactions de la galerie.
+
+27 décembre 2026 — Ajout du laboratoire et des accompagnements de Mica. Vérification du clavier, du mode sans WebGL et des cinq parcours avec Chrome en simulation mobile et sur ordinateur.
