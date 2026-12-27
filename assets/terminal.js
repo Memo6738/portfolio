@@ -1,4 +1,4 @@
-/* Compléments : terminal interactif, progression de l'atelier. */
+/* Compléments : terminal interactif. */
 (() => {
   'use strict';
   const $ = s => document.querySelector(s);
@@ -30,7 +30,7 @@
     radar: ['aller au radar des formations', () => { close(); document.querySelector('a[href="#formations"]').click(); }],
     services: ['mes 5 services', () => print(['s1', 's2', 's3', 's4', 's5'].map((id, i) => { const h = $('#' + id + ' h3'); return `<button type="button" class="tc" data-go="#${id}">0${i + 1}  ${esc(h ? h.textContent.trim() : id)}</button>`; }).join('\n'))],
     panne: ['un défi : trouver une panne réseau', () => { close(); go('#reseau'); setTimeout(() => $('#fault:not(:disabled)')?.click(), calm ? 0 : 1800); }],
-    atelier: ['l\'atelier interactif (3 exercices)', () => { close(); $('[data-lab="prompt"]')?.click(); }],
+    atelier: ['le laboratoire de Mica (5 exercices)', () => { close(); $('[data-lab="prompt"]')?.click(); }],
     ping: ['ping &lt;hôte&gt; (simulation)', async a => {
       const h = esc(a[0] || 'mca.local'); print(`PING ${h} : 32 octets de données`);
       for (let i = 0; i < 4; i++) { await sleep(420); print(`Réponse de ${h} : octets=32 temps=${Math.round(8 + Math.random() * 14)} ms TTL=${a[0] ? 117 : 128}`); }
@@ -98,7 +98,7 @@
   T.addEventListener('pointerenter', () => document.documentElement.classList.add('term-hover'));
   T.addEventListener('pointerleave', () => document.documentElement.classList.remove('term-hover'));
   T.querySelector('.term-x').onclick = close;
-  addEventListener('keydown', e => { if ((e.key === '²' || e.key === '`') && !e.target.closest('input, textarea, select, [contenteditable]')) { e.preventDefault(); T.hidden ? openT() : close(); } });
+  addEventListener('keydown', e => { if ((e.key === '²' || e.key === '`') && !e.target.closest('input, textarea, select, [contenteditable], dialog')) { e.preventDefault(); T.hidden ? openT() : close(); } });
   const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'term-open'; tb.dataset.cur = 'Ouvrir';
   tb.setAttribute('aria-label', 'Ouvrir le terminal (touche ²)'); tb.innerHTML = '<b>&gt;_</b><span>Terminal</span>';
   tb.onclick = () => (T.hidden ? openT() : close());
@@ -109,23 +109,4 @@
   }
   mobileBar.addEventListener('change',placeTerminal);
   placeTerminal();
-
-  /* 3. Atelier : les notions acquises se comptent, et la mini-formation se termine par un bilan */
-  const dlg = $('.xp-dialog');
-  if (dlg) {
-    const got = new Set(), score = document.createElement('span'); score.className = 'xp-score'; score.textContent = 'Exercices terminés 0/3';
-    dlg.querySelector('.xp-top')?.firstElementChild?.after(score);
-    const done = document.createElement('div'); done.className = 'xp-done'; done.hidden = true; done.setAttribute('role', 'status');
-    done.innerHTML = '<b>Vous avez terminé les trois exercices.</b><span>Vous avez précisé une consigne, isolé une panne et testé une automatisation. On peut travailler ensemble sur vos propres cas.</span>';
-    dlg.querySelector('.xp-bottom')?.before(done);
-    const check = () => {
-      if (dlg.querySelectorAll('.xp-chip[aria-pressed="true"]').length === 4) got.add('prompt');
-      if (dlg.querySelector('#xp-camera.active')) got.add('network');
-      const st = [...dlg.querySelectorAll('.xp-step')]; if (st.length && st.every(s => s.classList.contains('done'))) got.add('workflow');
-      got.forEach(m => { const t = dlg.querySelector('#xp-tab-' + m); if (t && !t.classList.contains('xp-got')) t.classList.add('xp-got'); });
-      const txt = 'Exercices terminés ' + got.size + '/3'; if (score.textContent !== txt) score.textContent = txt;
-      if (got.size === 3 && done.hidden) { done.hidden = false; if (window.MCA?.sfx?.on) MCA.sfx.ping(2, 1); }
-    };
-    new MutationObserver(check).observe(dlg, { subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'class'] });
-  }
 })();
