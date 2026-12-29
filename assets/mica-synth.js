@@ -51,7 +51,7 @@ async function talk({id,text,speed}){
     if(chunk)sentences.push({...plan,sounds:chunk});
   }
   if(!sentences.length)throw Error('Phrase vide');
-  for(const [index,{sounds,rate,pause,question}] of sentences.entries()){
+  for(const [index,{sounds,rate,pause,question,text:phrase}] of sentences.entries()){
     if(id!==current)return;
     const tokens=[0,...Array.from(sounds,c=>vocab[c]),0],offset=sounds.length*256;
     const out=await session.run({
@@ -77,7 +77,7 @@ async function talk({id,text,speed}){
       tick+=size;
     }
     marks.push(samples.length/24,0);
-    postMessage({id,samples,marks,question,pause,last:index===sentences.length-1},[samples.buffer]);
+    postMessage({id,samples,marks,question,pause,phrase,last:index===sentences.length-1},[samples.buffer]);
   }
 }
 onmessage=({data})=>{

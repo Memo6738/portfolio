@@ -1,9 +1,9 @@
-import {chooseVoice,voiceButton} from './mica-timbre.js?v=liaison-1';
+import {chooseVoice,voiceButton} from './mica-timbre.js?v=intonation-1';
 import {asSpeech,followUp} from './mica-rebond.js?v=ecoute-2';
 import {converse,previewPlan,isProject,labels,resumeBrief} from './projet-libre.js?v=ecoute-2';
 import {radarPlan} from './mica-pathway.js?v=ecoute-2';
 import {choices,refine,lines} from './entretien.js?v=ecoute-2';
-import {createVoice} from './mica-voice.js?v=liaison-1';
+import {createVoice} from './mica-voice.js?v=intonation-1';
 import {downloadPlan} from './fiche-projet.js?v=libre-1';
 
 const previous='M20 12H4m7-7-7 7 7 7',arrow='M4 12h16m-7-7 7 7-7 7';

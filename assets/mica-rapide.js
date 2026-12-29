@@ -1,4 +1,4 @@
-import {makeReader,compose,greeting} from './mica-liaison.js?v=liaison-1';
+import {makeReader,compose,greeting} from './mica-liaison.js?v=intonation-1';
 // Ressources fixes, identiques pour tous les visiteurs. L'index et le choix
 // des extraits sont locaux. Aucun chargement par phrase ou par sujet.
 const staticFile=file=>new URL('./voix/rapide.'+file+'?v=continue-1',import.meta.url);
@@ -68,7 +68,8 @@ async function load(){
   const size=Math.max(...entries.map(([,v])=>v[0]+v[1]));
   if(!Number.isSafeInteger(size)||size<=0||size>12000000)throw Error('Index invalide');
   data=new Uint8Array(size);
-  index=new Map(entries.map(([label,entry])=>[clean(label),entry]));
+  // Le radar emploie parfois une question abrégée à l’oral.
+  index=new Map(entries.map(([label,entry])=>[clean(label),[...entry,label]]));
   notify();
   if(response.body?.getReader){
     const reader=response.body.getReader();
@@ -136,9 +137,10 @@ function availableClips(text,state){
   return clips&&clips.every(([start,len])=>start+len<=received)?clips:null;
 }
 async function recorded(ctx,parts,text){
-  return Promise.all(parts.map(async([start,len,marks],i)=>{
+  return Promise.all(parts.map(async([start,len,marks,label])=>{
     const buffer=await decode(ctx,start,len);
-    return {buffer,marks,samples:buffer.getChannelData(0),index:0,question:i===parts.length-1&&text.endsWith('?')};
+    const phrase=typeof label==='string'?label:text;
+    return {buffer,marks,samples:buffer.getChannelData(0),index:0,phrase,question:phrase.endsWith('?')};
   }));
 }
 export async function instantAudio(ctx,text,state,signal,extend=false){

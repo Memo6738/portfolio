@@ -406,9 +406,8 @@ html:has(#mica-panel[open]){overflow:hidden}
 #mica-timbre :is(.tone-detail,.tone-size){font-size:13px;color:#b9d1e2}
 #mica-timbre .tone-remove{color:#b4d7e8;border:none;background:none;text-decoration:underline;text-underline-offset:4px;font-size:13px}
 #mica-timbre progress{accent-color:#7beccb;width:100%;height:8px;margin-top:12px}
-#mica-timbre .tone-info{color:#aaeade;font-size:13px}
-#mica-timbre .tone-info:empty{margin:0}
-#mica-timbre .tone-try{background:#85f3da;color:#041c25;border:0;border-radius:15px;min-height:50px;width:100%;font-weight:620;margin-top:19px}
+#mica-timbre .tone-info{color:#aaeade;font-size:13px;margin:6px 0 0;min-height:1.45em;text-align:center}
+#mica-timbre .tone-try{background:#85f3da;color:#041c25;border:0;border-radius:15px;min-height:50px;width:100%;font-weight:620;margin-top:6px}
 #mica-timbre .tone-try:hover{background:#abffea}
 #mica-timbre .tone-lock{color:#aac9d9;text-align:center;font-size:12px}
 @media(max-width:370px),(max-height:540px){
@@ -429,6 +428,18 @@ html:has(#mica-panel[open]){overflow:hidden}
 
 #mica-timbre .tone-fast{margin:18px 0 0}
 #mica-timbre .tone-fast p{margin:0}
+#mica-timbre .tone-examples{display:flex;gap:6px;margin-top:12px}
+#mica-timbre .tone-example{
+  flex:auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  padding:0 6px;border-radius:13px;border:1px solid #78f3da4d;
+  background:#13444955;color:#a6f9e6;font-size:13px;font-weight:550
+}
+#mica-timbre .tone-example:is(:hover,[aria-pressed=true]){background:#1b535a;border-color:#78f3da9e}
+#mica-timbre .tone-example[aria-pressed=true] svg{background:currentColor;border-radius:2px;scale:.76}
+#mica-timbre .tone-example[aria-pressed=true] path{display:none}
+@media(max-width:365px){
+  #mica-timbre .tone-example{padding:0 2px;font-size:12px;gap:3px}
+}
 #mica-timbre [data-tone]{line-height:1.16}
 @media(max-width:400px){
   #mica-timbre [data-tone]{font-size:12px;padding:2px 0}
