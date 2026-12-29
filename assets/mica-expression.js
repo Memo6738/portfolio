@@ -70,7 +70,18 @@ function sections(text,marks,seconds){
     // Viser la voyelle accentuée, même si la prise commence ou finit par du silence.
     const first=Math.max(start,(nuclei[0]??start)-.12);
     const last=Math.min(end,(nuclei.at(-1)??end)+.045);
-    const emphasis=[];
+    const emphasis=[],beats=[];
+    // Ralentir sur la dernière voyelle d'un groupe puis relancer la suivante.
+    // Le repère acoustique évite de donner le même rythme à toutes les phrases.
+    let group=first;
+    for(let n=0;n<nuclei.length;n++){
+      const at=nuclei[n],next=nuclei[n+1];
+      if(next&&next-at<.34&&at-group<1.38&&!gaps.some(g=>g.at>at&&g.at<next))continue;
+      if(at-group<.24)continue;
+      beats.push({at,change:tone.question&&!next ? -.75 : -1.85});
+      if(next)beats.push({at:next,change:tone.style==='soutien' ? .85 : 1.65});
+      group=next;
+    }
     function accent(ratio,strength){
       const target=first+ratio*(last-first);
       if(!nuclei.length)return;
@@ -89,7 +100,7 @@ function sections(text,marks,seconds){
       const ratio=weight(line.slice(0,split.index))/weights[i];
       if(ratio>.08&&ratio<.87)accent(ratio,1.8);
     }
-    spans.push({...tone,start,end,first,last,emphasis});
+    spans.push({...tone,start,end,first,last,emphasis,beats});
     start=end;
     remaining-=weights[i];
   }
@@ -107,10 +118,11 @@ export function contour(text,marks,seconds,speed){
   for(let i=0;i<=n;i++){
     const t=i*seconds/n;
     while(k+1<spans.length&&t>=spans[k].end)k++;
-    const {start,end,first,last,melody,level,emphasis}=spans[k];
+    const {start,end,first,last,melody,level,emphasis,beats}=spans[k];
     const x=clamp((t-first)/Math.max(.15,last-first));
     const j=Math.min(3,Math.floor(x*4));
     let pitch=melody[j]+(melody[j+1]-melody[j])*smooth(4*x-j);
+    for(const beat of beats)pitch+=beat.change*smooth(clamp(1-Math.abs(t-beat.at)/.165));
     let stress=0;
     for(const a of emphasis)stress=Math.max(stress,a.strength*smooth(clamp(1-Math.abs(t-a.at)/.18)));
     // Retour continu au timbre central à la jonction de deux phrases.

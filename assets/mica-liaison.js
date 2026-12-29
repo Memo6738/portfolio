@@ -1,6 +1,6 @@
 // Lecture par sélection d'unités. Le texte n'est utilisé que pour sélectionner
 // des portions des enregistrements français déjà disponibles sur la page.
-import {speechPlan} from './mica-parole.js?v=timbre-1';
+import {speechPlan} from './mica-parole.js?v=souffle-1';
 import {initialize,setVoice,getPhonemes} from './vendor/speech/espeak-phonemizer/dist/espeak.mjs';
 
 const aliases={'ɑ':'a','ɡ':'g','ɹ':'ʁ','r':'ʁ','ɪ':'i','ɒ':'ɔ','ɜ':'ɛ','ʊ':'u','ɥ':'y','ŋ':'n','ɲ':'n','ʲ':'j','h':'ʁ','θ':'s','ð':'z','æ':'a','ø':'œ'};
@@ -25,7 +25,7 @@ function sounds(ipa,start=0,ticks){
       nextStress=null;word=false;
     }else{
       if(/\s|[,.;:!?]/.test(c))word=true;
-      if(last&&/[,.;:!?]/.test(c))last.pause=true;
+      if(last&&/[,.;:!?]/.test(c))last.pause=c;
     }
   }
   return result;
@@ -107,7 +107,7 @@ function choose(pool,target,question){
           if(right)value+=Math.min(3,.45*distance(src.edges?.[2*(j+k)],right.src.edges?.[2*right.j+1]));
         }
         if(value<costs[i]){
-          chain[i]={src,j,k,pause:!!b.pause};costs[i]=value;
+          chain[i]={src,j,k,pause:b.pause};costs[i]=value;
         }
       }
     }
@@ -208,13 +208,19 @@ function assemble(ctx,plan,clips,question){
     }
     return {x,a,b,t,j,k,phones:src.phones,pause};
   });
-  const result=new Float32Array(units.reduce((n,u)=>n+u.b-u.a+Math.ceil(hz*.09),0));
-  let at=0,prev;
+  const result=new Float32Array(units.reduce((n,u)=>n+u.b-u.a+(u.pause?Math.ceil(hz*.15):0),0));
+  let at=0,prev,groupStart=0;
   for(const {x,a,b,t,j,k,phones,pause} of units){
     let from=a;
     if(prev?.pause){
       fade(result,prev.start,at,scale,false);
-      at+=Math.round(65*scale);
+      const length=(at-groupStart)/hz;
+      const ms=prev.pause===':'?141:prev.pause===';'?126:Math.min(110,58+length*19);
+      // Repos des lèvres pendant la pause, puis reprise sur la prochaine syllabe.
+      while(marks.length&&marks.at(-2)>=at/scale)marks.length-=2;
+      marks.push(at/scale,0);
+      at+=Math.round(ms*scale);
+      groupStart=at;
     }else if(at){
       const both=isVowel(prev.c)&&isVowel(phones[j].c);
       const duration=both?22:'ptkbdɡg'.includes(phones[j].c)?9:16;
@@ -223,7 +229,7 @@ function assemble(ctx,plan,clips,question){
       if(overlap>0)from=splice(result,at,x,a,overlap,Math.min(search,a),scale);
     }
     for(let z=0;z<k;z++){
-      const time=Math.max(marks.at(-2)||0,Math.round((at-from)/scale+t[j+z]));
+      const time=Math.max(marks.at(-2)||0,groupStart/scale,Math.round((at-from)/scale+t[j+z]));
       const code=shape(phones[j+z].c);
       if(!marks.length||code!==marks.at(-1))marks.push(time,code);
     }
@@ -277,13 +283,14 @@ function phrase(pool,text,question,greetings){
   }
   if(!found||(!match[1]&&/^\s/.test(rest)))return planFor(text,question);
   const whole=match[1]?.toLowerCase()==='bonjour';
+  const separator=rest.trimStart().charAt(0);
   rest=rest.replace(/^[\s.,;:!?]+/,'');
   const opening=match[1]&&greetings.get(':'+nameKey(match[1]));
   const head=whole||!match[1]?[]:opening?[nameUnit(opening,true,false)]:planFor(match[1],false);
   const tail=rest?planFor(rest,question):[];
   if(!head||!tail)return planFor(text,question);
   if(head.length)head.at(-1).pause=match[0].includes(',');
-  return [...head,nameUnit(found,whole,!!rest),...tail];
+  return [...head,nameUnit(found,whole,rest&&(/[,;:]/.test(separator)?separator:true)),...tail];
 }
 
 export async function compose(pool,ctx,text,decode,signal,greetings){

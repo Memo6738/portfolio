@@ -437,8 +437,19 @@ html:has(#mica-panel[open]){overflow:hidden}
 #mica-timbre .tone-example:is(:hover,[aria-pressed=true]){background:#1b535a;border-color:#78f3da9e}
 #mica-timbre .tone-example[aria-pressed=true] svg{background:currentColor;border-radius:2px;scale:.76}
 #mica-timbre .tone-example[aria-pressed=true] path{display:none}
+#mica-timbre .tone-breath{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:12px}
+#mica-timbre .tone-breath label{display:flex;align-items:center;gap:9px;min-height:44px;margin:0;font-size:14px;cursor:pointer}
+#mica-timbre .tone-breath button{flex:none;padding-inline:12px}
+#tone-breaths{appearance:none;box-sizing:border-box;cursor:pointer;border:1px solid #6c8495;border-radius:20px;
+  width:38px;height:22px;flex:none;margin:0;background:#0d2332;padding:3px;color:#bed3df}
+#tone-breaths::before{content:'';display:block;width:14px;height:14px;border-radius:50%;background:currentColor}
+#tone-breaths:checked{background:#85f3da;border-color:#85f3da;color:#073142}
+#tone-breaths:checked::before{transform:translateX(16px)}
+@media(forced-colors:active){#tone-breaths{appearance:auto}#tone-breaths::before{display:none}}
 @media(max-width:365px){
   #mica-timbre .tone-example{padding:0 2px;font-size:12px;gap:3px}
+  #mica-timbre .tone-breath label{font-size:12px;gap:6px}
+  #mica-timbre .tone-breath button{padding-inline:7px}
 }
 #mica-timbre [data-tone]{line-height:1.16}
 @media(max-width:400px){
