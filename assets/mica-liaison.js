@@ -294,7 +294,7 @@ export async function compose(pool,ctx,text,decode,signal,greetings){
     if(!plan?.length)return;
     const clips=await Promise.all(plan.map(({src})=>decode(src.offset,src.len)));
     if(signal.aborted)return;
-    result.push(assemble(ctx,plan,clips,part.question));
+    result.push({...assemble(ctx,plan,clips,part.question),phrase:part.text});
   }
   return result.length?result:undefined;
 }

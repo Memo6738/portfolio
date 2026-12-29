@@ -1,9 +1,14 @@
-import {prepareFast} from './mica-rapide.js?v=liaison-1';
+import {prepareFast} from './mica-rapide.js?v=intonation-1';
 import {preference,configure,frenchVoices,voiceKey,speeds} from './mica-parole.js?v=timbre-1';
 import {hasPack,installPack,forgetPack,packSize} from './mica-pack.js?v=continue-1';
 
 export const voiceButton=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6m4-9v12m5-15v18m5-14v10m4-8v6"/></svg>Voix`;
 const demo='Bonjour, moi c’est Mica. On prend un exemple ensemble ?';
+const examples=[
+  ['Joie','Avec plaisir !'],
+  ['Douceur','On pourra y revenir.'],
+  ['Curiosité','Vous voulez essayer ?']
+];
 const mark=`<svg aria-hidden="true" viewBox="0 0 56 34" width="48" height="32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 15v4m5-9v14m5-18v22m5-17v12m5-19v26m5-23v20m5-14v8m5-12v16m5-21v26m5-19v12m5-8v4"/></svg>`;
 const settings=`
   <header>${mark}<h2 id="timbre-title">La voix de Mica</h2>
@@ -15,7 +20,11 @@ const settings=`
       <button type="button" data-tone="device">Appareil</button>
     </div>
     <div class="tone-fast">
-      <p>Mica assemble ses extraits HD sur cet appareil. Essayez une phrase avec votre prénom, avec ou sans accents.</p>
+      <p>Mica adapte son ton à chaque phrase. Écoutez la différence ou écrivez votre propre texte.</p>
+      <div class="tone-examples" role="group" aria-label="Écouter les intonations de Mica">
+        ${examples.map(([label,phrase])=>`<button type="button" class="tone-example" aria-pressed="false" aria-label="${label} · ${phrase}">
+          <svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M3 2L14 8 3 14Z"/></svg>${label}</button>`).join('')}
+      </div>
     </div>
     <div class="tone-device">
       <label for="tone-voice">Voix française</label>
@@ -31,7 +40,7 @@ const settings=`
     </div>
       <div class="tone-custom" hidden>
         <label for="tone-sentence">Essayez une phrase à vous</label>
-        <input id="tone-sentence" type="text" maxlength="96" spellcheck="false" autocomplete="off" autocorrect="off" value="Bonjour Chloé, à jeudi !">
+        <input id="tone-sentence" type="text" maxlength="96" spellcheck="false" autocomplete="off" autocorrect="off" value="Bonjour Léa ! Tu veux essayer ?">
       </div>
     <fieldset><legend>Débit</legend>
       <div class="tone-modes">
@@ -59,6 +68,7 @@ export function chooseVoice(voice,mode){
   const select=el('select'),info=el('.tone-info'),sample=el('.tone-try'),bar=el('progress');
   const remove=el('.tone-remove'),preview=el('.tone-preview');
   const sentence=el('#tone-sentence');
+  const buttons=[...panel.querySelectorAll('.tone-example')];
   let clip;
   function endSample(){
     if(!clip)return;
@@ -143,9 +153,21 @@ export function chooseVoice(voice,mode){
   for(const button of panel.querySelectorAll('[data-speed]')){
     button.onclick=()=>save({speed:button.dataset.speed});
   }
+  // Les trois essais utilisent les mêmes extraits que la conversation.
+  // Un changement de ton n'efface jamais le texte en cours de rédaction.
+  buttons.forEach((button,i)=>{
+    button.onclick=()=>{
+      if(button.getAttribute('aria-pressed')==='true')return voice.stop();
+      voice.speak(examples[i][1]);
+      if(voice.playing())button.setAttribute('aria-pressed','true');
+    };
+  });
   voice.watch((state,note)=>{
     if(!panel.open)return;
-    info.textContent=note||(state==='loading'?'Je prépare l’extrait…':state==='speaking'?'Lecture sur cet appareil':'');
+    if(state==='idle')for(const button of buttons)button.setAttribute('aria-pressed','false');
+    const example=examples[buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true')];
+    const playing=example?'« '+example[1]+' »':'Lecture sur cet appareil';
+    info.textContent=note||(state==='loading'?'Je prépare l’extrait…':state==='speaking'?playing:'');
     refresh();
   });
   const visibility=()=>{if(document.hidden){endSample();voice.stop();}};
