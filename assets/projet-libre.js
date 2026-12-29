@@ -1,6 +1,7 @@
 import {normalize,names,mentions} from './mica-answers.js?v=conversation-1';
-import {projectPlan,radarPlan} from './mica-pathway.js?v=libre-1';
-import {answer} from './entretien.js?v=libre-1';
+import {projectPlan,radarPlan} from './mica-pathway.js?v=ecoute-2';
+import {interpret,feedback,pause} from './mica-rebond.js?v=ecoute-2';
+import {answer,choices} from './entretien.js?v=ecoute-2';
 import {mask,improvise} from './mica-question.js?v=libre-1';
 
 const catalog=[
@@ -42,7 +43,7 @@ const audiences=[
   ['les adhérents',/\b(benevoles?|adherents?|membres?)\b/],['les parents',/\bparents?\b/],['le public',/\b(public|grand public)\b/]
 ];
 const controls=[
-  ['paiement reçu',/paiement|regl\w*|paye\w*|acquitt\w*/],['doublon',/doublon|deux fois|dupli\w*/],
+  ['paiement reçu',/paiement|\b(?:regle[es]?|reglement|reglees|paye\w*|acquitt\w*)\b/],['doublon',/doublon|deux fois|dupli\w*/],
   ['champ manquant',/manqu\w*|incomplet\w*|absent\w*|vide/],['montant incohérent',/montant|incorrect|erreur de prix/],
   ['réponse reçue',/deja repondu|reponse recue|a repondu/],['refus',/opposition|refus\w*|desabonn\w*/]
 ];
@@ -51,11 +52,11 @@ const list=(entries,text)=>entries.filter(([,re])=>re.test(text)).map(([k])=>k);
 const unique=values=>[...new Set(values.filter(Boolean))];
 const join=arr=>arr.length<2?arr.join(''):arr.slice(0,-1).join(', ')+' et '+arr.at(-1);
 const direct=/\b(?:contacter mehmet|votre tarif|vos tarifs|demander un devis|joindre mehmet|voir (?:son|le) cv|rendez vous avec mehmet|depannage|wifi en panne)\b/;
-const correction=/\b(?:en fait|finalement|plutot|remplace|non|je corrige|a la place|je prefere)\b/;
+const correction=/\b(?:en fait|finalement|plutot|remplac\w*|non|je corrige|a la place|je prefere|au lieu|je voulais dire|en realite|rectifi\w*)\b/;
 const control=/^(?:stop|arrete|arreter|coupe le micro|on arrete|annuler|fin de la conversation|recommen\w*|autre projet|on recommence|voir (?:le|mon) parcours|valider|terminer|ca me va|c est bon)$/;
 const projectSignal=/\b(je (?:souhaite|veux|voudrais|gere|recois|dois|dirige|cherche|lance|monte|travaille|prepare)|mon projet|nous |on (?:veut|doit|recoit)|j aimerais|j ai besoin|aide moi a|pour mon|pour ma)\b/;
 export function isProject(raw,fromChat=false){
-  const q=normalize(raw);
+  const q=quantified(raw);
   if(!q||control.test(q)||direct.test(q))return false;
   const count=list(catalog,q).length;
   if(fromChat&&(!projectSignal.test(q)&&count<2||/mehmet|votre formation|ton portfolio|quel est|qui es tu/.test(q)))return false;
@@ -67,9 +68,33 @@ export function isProject(raw,fromChat=false){
 }
 
 // Vosk transcrit souvent les nombres en toutes lettres.
-const amounts={deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,quinze:15,vingt:20,trente:30,quarante:40,cinquante:50,soixante:60,cent:100};
+const numerals=new Map();
+const units='zero un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf'.split(' ');
+for(let n=1;n<100;n++){
+  const ten=n<20?0:n>=80?8:n>=60?6:Math.floor(n/10);
+  const rest=n-ten*10;
+  const tens=['','','vingt','trente','quarante','cinquante','soixante','','quatre vingt'][ten];
+  const word=(tens+(rest?' '+units[rest]:'')).trim().replace('-',' ');
+  numerals.set(word,n);
+  if((rest===1||rest===11)&&ten&&ten!==8)numerals.set(tens+' et '+units[rest],n);
+}
+numerals.set('une',1);
+numerals.set('quatre vingts',80);
+numerals.set('cent',100);
+const unitNames='jour|heure|semaine|facture|document|demande|message|mail|commande|dossier|devis|ticket|inscription|reservation|place|personne|participant|client|unite|e mail|post|publication|eleve';
+const spokenNumber=new RegExp('\\b('+[...numerals.keys()].sort((a,b)=>b.length-a.length).join('|')+')(?= (?:'+unitNames+')s?\\b)','g');
 function quantified(text){
-  return normalize(text).replace(/\b([a-z]+)(?= (?:jour|heure|semaine|facture|document|demande|message|mail|commande|dossier|devis|ticket|inscription|reservation|place|personne|participant|client|unite|e mail))/g,word=>Object.hasOwn(amounts,word)?String(amounts[word]):word);
+  return normalize(text).replace(/\b([a-z]+) et une\b/g,'$1 et un')
+    .replace(spokenNumber,word=>String(numerals.get(word)))
+    .replace(/\b(\d{1,3})\s*(h|j|sem)\b/g,(_,n,unit)=>n+' '+({h:'heures',j:'jours',sem:'semaines'})[unit]);
+}
+function resolveChoice(q,state){
+  const number=q.replace(/^(?:(?:je dirais|je choisis|je prends|plutot|le|la|l|option|numero|choix|reponse) )+/,'').replace(/ (?:option|reponse|choix)$/,'');
+  const i=['1 1er 1ere premier premiere une un','2 2e 2eme deux deuxieme second seconde','3 3e 3eme trois troisieme'].findIndex(l=>l.split(' ').includes(number));
+  if(i>=0&&state?.options?.[i])return normalize(state.options[i]);
+  if(state?.slot==='time'&&/^\d{1,3}$/.test(q))return q+' jours';
+  if(state?.slot==='format'&&/^(?:aussi|avec plaisir|bien sur|pourquoi pas)$/.test(q))return 'avec un visuel';
+  return q;
 }
 
 // Seules ces catégories et des quantités bornées entrent dans les exercices.
@@ -77,17 +102,24 @@ function analyse(state,raw){
   const old=state?.facts||{};
   const f={...old};
   const text=mask(raw);
-  let q=quantified(text);
-  const number=q.match(/^(?:la |le |choix |numero |option )?(1|une?|premiere?|2|deux|deuxieme|3|trois|troisieme)(?: option)?$/);
-  if(number&&state?.options?.length){
-    const i=/^(1|un|prem)/.test(number[1])?0:/^(2|deux)/.test(number[1])?1:2;
-    if(state.options[i])q=normalize(state.options[i]);
-  }
+  let q=resolveChoice(quantified(text),state);
   const revised=correction.test(q);
+  const removed=[];
+  const substitute=(_,former)=>{
+    removed.push(...mentions(former));
+    return 'plutot ';
+  };
+  // « Y au lieu de X », « remplace X par Y » et « pas X mais Y ».
+  q=q.replace(/\b(?:remplace[rz]?|change[rz]?) (?:l |le |la )?(.{1,46}?) (?:par|pour) /,substitute)
+    .replace(/\b(?:au lieu d(?:e)?|a la place d(?:e)?|plutot que) (.*?)(?= (?:et|mais|puis) |$)/,substitute)
+    .replace(/\bpas (?:de |d )?(.{1,36}?) (?:mais|plutot) /,substitute)
+    .trim();
+  if(old.delay&&/^(?:non |en fait |plutot |finalement )+\d{1,3}$/.test(q))q+=' '+old.delay.split(' ')[1];
   const ignored=new Set(old.excluded),tasks=new Set(old.tasks);
+  for(const key of removed){ignored.add(key);tasks.delete(key);}
   let positive='';
   for(const clause of q.split(/\b(?:puis|ensuite|mais|et|plutot que|a la place de)\b/)){
-    const parts=clause.split(/\b(?:sans(?! intervention| ressaisie)|sauf|exclure|eviter|pas (?:de |d )?|ne souhaite plus |plus (?:de |d )|aucun(?:e)? |ni )\b/);
+    const parts=clause.replace(/\bpas si /g,'si ').split(/\b(?:sans(?! intervention| ressaisie)|sauf|exclure|eviter|pas (?:de |d )?|ne souhaite plus |plus (?:de |d )|aucun(?:e)? |ni )\b/);
     const no=parts.slice(1).join(' ');
     const yes=parts[0];
     for(const k of [...mentions(no),...list(catalog,no)]){
@@ -99,36 +131,57 @@ function analyse(state,raw){
     if(/excel|sheets?/.test(yes)&&revised)ignored.delete('copilot');
     positive+=' '+yes;
   }
-  if(number)positive=q;
+  positive=positive.trim();
   const add=k=>{if(!ignored.has(k))tasks.add(k);};
   const item=detect(objects,positive);
-  if(item&&(!f.item||revised||!['documents','messages'].includes(item)&&['documents','messages'].includes(f.item)))f.item=item;
+  const generic=['documents','messages'];
+  if(item&&(!f.item||!generic.includes(item)&&(revised||generic.includes(f.item))))f.item=item;
   const source=detect(inputs,positive);
-  if(source&&(!f.source||revised||source==='un formulaire'||state?.slot==='source'))f.source=source;
+  if(source&&(!f.source||revised&&source!=='un tableur'||source==='un formulaire'||state?.slot==='source'))f.source=source;
   const out=detect(channels,positive);
   if(out&&(!f.channel||revised||state?.slot==='channel'||f.channel==='par e-mail'))f.channel=out;
   const target=detect(audiences,positive);
-  if(target)f.audience=target;
+  if(target&&!(state?.slot==='block'&&/si |paye|regle|repondu/.test(q)))f.audience=target;
   const amount=q.match(/\b(\d{1,4}) (?:nouvelles? |nouveaux? )?(?:factures?|demandes?|devis|commandes?|reservations?|messages?|dossiers?|posts?|publications?|personnes?|documents?|mails?|e mails?|clients?|eleves?|inscriptions?|tickets?)\b/);
-  if(amount)f.count=Number(amount[1]);
+  if(amount&&(!f.item||detect(objects,amount[0])===f.item)&&!/limite|capacite|maximum|au plus/.test(q)&&Number(amount[1])>1)f.count=Number(amount[1]);
   const cadence=q.match(/\b(?:par |chaque |tous les |toutes les |tous |les )(jour|semaine|mois|lundi|matin|soir|vendredi)s?\b/);
   if(cadence)f.frequency=cadence[1];
+  if(/hebdomadaire/.test(q))f.frequency='semaine';
+  if(/quotidien/.test(q))f.frequency='jour';
+  if(/mensuel/.test(q))f.frequency='mois';
   const capacity=q.match(/\b(\d{1,4}) (?:places?|participants?|personnes?|inscriptions?|reservations?)\b/);
-  if(capacity&&/limite|capacite|maximum|au plus|places?|complet/.test(q))f.capacity=Number(capacity[1]);
-  if(/liste d attente/.test(positive))f.overflow='Liste d’attente';
-  if(/fermer les inscriptions|inscriptions fermees|clore les inscriptions/.test(positive))f.overflow='Clôture des inscriptions';
+  if(capacity&&(old.capacity||/limite|capacite|maximum|au plus|\bplaces?\b|complet/.test(q)))f.capacity=Number(capacity[1]);
+  if(/liste d attente|(?:mettre|les placer|la mettre) en attente|sur liste/.test(positive))f.overflow='Liste d’attente';
+  if(/ferm\w* (?:les )?inscriptions|inscriptions fermees|clore les inscriptions|on ferme|on arrete les inscriptions/.test(positive))f.overflow='Clôture des inscriptions';
   if(/prevenir l equipe/.test(positive)&&state?.slot==='capacity')f.overflow='Alerte à l’équipe';
   const delay=positive.match(/\b(\d{1,3}) (jours?|heures?|semaines?)\b/);
-  if(delay)f.delay=Number(delay[1])+' '+delay[2];
-  if(/a reception|des reception|a chaque|des qu|immediat|a l arrivee/.test(positive))f.instant=true;
-  if(/premier essai|debutant|je debute|pas a pas|guide|premiere fois|tres simple/.test(q))f.level='start';
+  if(delay){
+    const unit=delay[2].replace(/s$/,'');
+    const before=old.delay?.split(' ');
+    let n=Number(delay[1]);
+    const relative=positive.match(/\b(?:jours?|heures?|semaines?) (?:de |en )?(plus|moins)\b/);
+    if(relative){
+      if(!before||before[1].replace(/s$/,'')!==unit)return old;
+      n=Number(before[0])+(relative[1]==='plus'?n:-n);
+      if(n<1||n>999)return old;
+    }
+    f.delay=n+' '+unit+(n===1?'':'s');
+    delete f.instant;
+  }
+  if(!delay&&/a reception|des reception|a chaque|des qu|immediat|a l arrivee|tout de suite/.test(positive)){
+    f.instant=true;
+    if(revised)delete f.delay;
+  }
+  if(/premier essai|debutant|je debute|pas a pas|guide|premiere fois|tres simple|facile|novice|on commence doucement|jamais utilise|j y connais rien/.test(q))f.level='start';
   if(/avance|autonome|maitrise deja|defi|expert|intermediaire/.test(positive))f.level='challenge';
   if(/anonym|confidentiel|sensible|prive|localement|personnel|hors ligne|sur place/.test(q))f.private=true;
   if(/(?:avant|apres|avec|sous|je|dois|faut|on|ma|une|un) (?:la |mon )?(?:valida\w*|accord|feu vert|control\w*|relire|verifi\w*|approuv\w*)|manuell|humain|brouillon|ne (?:pas |jamais )?(?:envoy|envoi)|sans (?:envoi|envoyer|publier)|rien (?:envoyer|sans)|pas d envoi|seulement si/.test(q))f.review=true;
+  if(/relire|je (?:les |la |le )?(?:relis|valide|verifie|controle)|mon accord|mon feu vert|avant d envoyer/.test(positive))f.review=true;
   if(/(?:sans|pas de|aucune) validation|automatique apres test/.test(q))f.review=false;
+  if(/validation humaine|automatique apres test/.test(positive)&&!(/sans envoi|brouillon/.test(q)))delete f.draft;
   if(/ni envoi|pas d envoi|sans envoi|jamais (?:d )?envoy|uniquement (?:un |des )?brouillons?|brouillon seulement/.test(q))f.draft=true;
   if(/relanc|rappel/.test(positive))f.follow=true;
-  if(/sans relance|pas de relance|plus de relance/.test(q))f.follow=false;
+  if(/sans (?:les )?relance|pas de relance|plus de relance/.test(q)){f.follow=false;delete f.delay;}
   if(/compar\w*|choisir entre|deux offres/.test(positive))f.compare=true;
   if(/resum|synthese|compte rendu/.test(positive))f.summary=true;
   if(/poster|publications?|publier|posts?|reseaux sociaux|instagram|facebook|linkedin|tiktok/.test(positive))f.social=true;
@@ -136,12 +189,20 @@ function analyse(state,raw){
   if(/oral|presentation|expose|diapo/.test(positive))f.oral=true;
   if(/reunion|compte rendu/.test(positive))f.meeting=true;
   if(/doublon|incoheren|manqu|traiter les exceptions|bloqu|deja pay|verifi\w* le (?:montant|paiement)|si |sauf |sauf si|a deja|uniquement|des que|lorsque/.test(q)||state?.slot==='block'){
-    const check=detect(controls,q);
-    if(check)f.check=check;
+    const found=list(controls,q);
+    if(found.length){
+      f.checks=unique([...(revised?[]:old.checks||[]),...found]);
+      f.check=f.checks[0];
+    }
   }
+  if(/\b(?:sans|pas d|plus d) (?:excel|google sheets?)\b/.test(q))delete f.grid;
   if(/google sheets?|sheets?/.test(positive))f.grid='Google Sheets';
-  if(/\b(excel|exel)\b/.test(positive))f.grid='Excel';
-  if(/sans excel|pas d excel/.test(q))delete f.grid;
+  else if(/\b(excel|exel)\b/.test(positive))f.grid='Excel';
+  if(state?.slot==='format'&&/texte seul|juste le texte|sans image|sans visuel/.test(q)){
+    f.textOnly=true;
+    tasks.delete('gemini');
+  }
+  if(/visuel|photo|illustration|image/.test(positive))delete f.textOnly;
   for(const k of [...list(catalog,positive),...mentions(positive)])add(k);
   if(f.item==='factures'||f.source==='des PDF'&&(!tasks.size||tasks.has('copilot')||/montant|champs|classer|recupere/.test(q)))add('mistral');
   if(f.item==='devis'&&f.compare||f.summary)add('claude');
@@ -152,13 +213,13 @@ function analyse(state,raw){
   if(/priorite|gagner du temps|organisation|centralis\w*|liste d attente|gestion des|suivre les|gerer les/.test(positive)&&!tasks.size)add('copilot');
   if(/redaction|mail de|confirmer|confirmation|communiquer|convaincre|inviter|preparer un message|mettre en valeur|vendre|promouvoir|attirer|faire connaitre/.test(positive))add('chatgpt');
   if(/preparer les visuels|avec un visuel/.test(positive))add('gemini');
-  if(f.item==='réservations'||f.item==='commandes'||f.capacity)add('copilot');
+  if(f.item==='réservations'||f.item==='commandes'||f.capacity||f.grid)add('copilot');
   if(f.overflow)add('n8n');
   if(f.capacity&&!f.item)f.item='réservations';
   if(f.social&&f.item&&!['messages','publications','documents'].includes(f.item)){
     f.multi=true;
     if(state?.slot==='branch'||revised){
-      if(/publi|insta|communication|contenu|reseaux|marketing/.test(q))f.branch='social';
+      if(/publi|insta|communication|contenu|reseaux|marketing/.test(positive))f.branch='social';
       else if(/suivi|gestion|trait|resa|client/.test(q)||q.includes(normalize(f.item)))f.branch='business';
     }
     if(f.branch)f.priority=f.branch==='social'?'chatgpt':'copilot';
@@ -180,15 +241,15 @@ function rhythm(f){
   if(f.delay)return 'après '+f.delay;
   if(f.instant)return 'à chaque arrivée';
   if(!f.frequency)return '';
-  return (/lundi|vendredi|matin|soir/.test(f.frequency)?'chaque ':'par ')+f.frequency;
+  return (!f.count||/lundi|vendredi|matin|soir/.test(f.frequency)?'chaque ':'par ')+f.frequency;
 }
 export function labels(f){
   if(!f)return [];
   return unique([
-    f.item&&(f.count?f.count+' ':'')+f.item+(f.frequency?' '+rhythm({frequency:f.frequency}):''),
+    f.item&&(f.count?f.count+' ':'')+f.item+(f.frequency&&f.count?' '+rhythm({frequency:f.frequency,count:f.count}):''),
     f.source&&({'des PDF':'PDF','des e-mails':'E-mails','un formulaire':'Formulaire','un site':'Site web','un tableur':!f.grid&&'Tableur','un CRM':'CRM'}[f.source]),
-    f.multi&&!f.channel&&'Publications',f.grid,f.channel,f.audience,(f.delay||f.instant||!f.item)&&rhythm(f),f.capacity&&f.capacity+' places',f.overflow,f.priority&&'Priorité '+names[f.priority],
-    f.draft?'Brouillon uniquement':f.review?'Validation humaine':'',f.check,
+    f.multi&&!f.channel&&'Publications',f.grid,f.channel,f.audience,(f.delay||f.instant||!f.item||!f.count)&&rhythm(f),f.capacity&&f.capacity+' places',f.overflow,f.priority&&'Priorité '+names[f.priority],
+    f.draft?'Brouillon uniquement':f.review?'Validation humaine':f.review===false?'Automatique après test':'',...(f.checks||[f.check]),
     f.private?'Données anonymisées':'',
     ...f.excluded.map(k=>'Sans '+names[k])
   ]);
@@ -232,9 +293,9 @@ function missing(f,asked,initial){
     'Liste d’attente','Fermer les inscriptions','Prévenir l’équipe');
   option('block',!media&&!f.check&&!f.capacity&&has('n8n')&&(f.follow||f.item==='factures'||f.item==='réservations'),
     `Pour ${subject}, dans quel cas faut-il bloquer ${action}${channel}${f.delay?' après '+f.delay:''} ?`,
-    f.follow||f.item==='factures'?'Paiement reçu':'Champ manquant','Doublon',f.follow?'Réponse reçue':f.item==='réservations'?'Paiement reçu':'Montant incohérent');
+    f.item==='factures'?'Paiement reçu':'Champ manquant','Doublon',f.follow?'Réponse reçue':f.item==='réservations'?'Paiement reçu':'Montant incohérent');
   option('review',f.review===undefined&&!f.draft&&has('n8n'),
-    `Avant ${action}${channel}, souhaitez-vous relire un brouillon ou tester une règle de validation ?`,
+    `Avant ${action}${channel}, quel contrôle voulez-vous garder ?`,
     'Brouillon seulement','Validation humaine','Automatique après test');
   option('time',!f.delay&&!f.instant&&has('n8n')&&(!f.frequency||f.follow),
     f.follow?`Après quel délai voulez-vous préparer la relance pour ${subject} ?`:
@@ -243,7 +304,7 @@ function missing(f,asked,initial){
   option('audience',(!f.multi||media)&&!f.audience&&(has('chatgpt')||has('gemini')),
     `À qui s’adresse ${f.oral?'la présentation':f.social?'votre contenu':'le message'}${channel} ?`,
     'Mes clients','Mon équipe','Des élèves');
-  option('format',media&&has('chatgpt')&&!has('gemini')&&!f.excluded.includes('gemini'),
+  option('format',media&&!f.textOnly&&has('chatgpt')&&!has('gemini')&&!f.excluded.includes('gemini'),
     `Pour votre publication${channel}${f.audience?' destinée à '+({ 'mon équipe':'votre équipe','les élèves':'des élèves','les clients':'vos clients','les prospects':'vos prospects','le public':'un large public','les adhérents':'vos adhérents','les parents':'des parents'}[f.audience]):''}, faut-il aussi créer un visuel ?`,
     'Texte seul','Avec un visuel');
   option('compare',has('claude')&&!f.compare&&!f.summary,
@@ -252,39 +313,57 @@ function missing(f,asked,initial){
     'Instagram','LinkedIn','Facebook');
   option('destination',has('mistral')&&!has('copilot')&&!f.excluded.includes('copilot')&&!f.compare,
     `Où faut-il regrouper les informations extraites${f.item?' des '+f.item:''} ?`,'Dans Excel','Dans Google Sheets','Dans une synthèse');
-  option('level',!f.level&&f.tasks.length>0,`Pour commencer avec ${names[f.priority||f.tasks[0]]}, vous préférez être guidé ou résoudre un cas difficile ?`,
+  option('level',!f.level&&f.tasks.length>0,`Pour démarrer avec ${names[f.priority||f.tasks[0]]}, on avance pas à pas ou on essaie un cas plus difficile ?`,
     'Premier essai guidé','Défi avancé');
   return candidates[0];
 }
 
-function suggest(state,raw){
-  const facts=analyse(state,raw);
-  const turns=[...state?.turns||[],{q:state?.question||'',a:mask(raw)}].slice(-6);
-  const asked=unique([...(state?.asked||[]),state?.slot]);
+function suggest(state,raw,skip){
+  const facts=skip?state.facts:analyse(state,raw);
   const plan=build(facts);
-  const next=missing(facts,asked,turns[0].a);
-  if(plan&&(!next||turns.length>=5))return {id:'ready',facts,plan};
-  return {id:'free',facts,turns,asked,plan,...(next||{
+  const turns=[...state?.turns||[],{q:state?.question||'',a:mask(raw)}].slice(-6);
+  // Une correction hors sujet (le tableur, le volume…) ne répond pas à la question en cours.
+  const slot=state?.slot;
+  const previous=state?.asked||[];
+  const choice=resolveChoice(quantified(raw),state);
+  const known=state?.options?.some(label=>normalize(label)===choice);
+  const pending=missing(facts,previous,turns[0].a);
+  const answered=skip||known||pending?.slot!==slot;
+  const asked=answered?unique([...previous,slot]):previous;
+  const next=answered?missing(facts,asked,turns[0].a):pending;
+  const aside=skip?'On pourra y revenir.':feedback(state?.facts,facts);
+  if(plan&&(!next||asked.length>=4))return {id:'ready',facts,plan,aside};
+  return {id:'free',facts,turns,asked,plan,aside,...(next||{
     slot:'clarify',question:'Quelle tâche vous prend le plus de temps aujourd’hui ?',
     options:['Analyser des documents','Écrire des contenus','Organiser un tableau']
   })};
 }
 
+function resolve(state,raw){
+  return interpret(state,raw,state?.options||choices[state?.id]||[]);
+}
+
 export function previewPlan(state,raw){
-  if(state?.id==='free'||isProject(raw))return build(analyse(state,raw));
-  return answer(state,raw)?.plan;
+  const {input,skip,hold}=resolve(state,raw);
+  if(skip||hold)return state?.plan;
+  if(state?.id==='free'||!choices[state?.id]&&isProject(input))return build(analyse(state,input));
+  return answer(state,input)?.plan;
 }
 
 // Une action explicite (arrêt, retour au site, fin du parcours) ne dépend jamais du modèle.
 export async function converse(state,raw,{signal=new AbortController().signal,generate=improvise,force=false}={}){
   const q=normalize(raw);
   if(/^(?:stop|arrete|arreter|coupe le micro|on arrete|annuler|fin de la conversation)$/.test(q))return {id:'stop'};
-  if(/^(?:recommen\w*|autre projet|on recommence)$/.test(q))return {id:'goal'};
-  if(state?.plan&&control.test(q))return {id:'ready',plan:state.plan,facts:state.facts};
-  const old=answer(state?.id==='free'?null:state,raw);
-  if(direct.test(q)&&old.target)return old;
+  if(/^(?:recommen\w*|autre projet|on recommence|nouveau projet)$/.test(q))return {id:'goal'};
+  if(state?.plan&&control.test(q)&&!(state.recommend&&q==='ca me va'))return {id:'ready',plan:state.plan,facts:state.facts};
+  const {input,skip,hold}=resolve(state,raw);
+  if(hold)return hold;
   const started=state?.id==='free';
-  const detailed=isProject(raw);
+  const old=answer(started?null:state,skip?'je ne sais pas':input);
+  if(direct.test(q)&&old.target)return old;
+  const preset=choices[state?.id]?.some(option=>normalize(option)===normalize(input));
+  const detailed=!preset&&isProject(input);
+  if(preset&&!old.retry)return old;
   if(!started&&!force&&!detailed){
     if(old.target||old.id==='ready'||state&&state.id!=='goal'&&!old.retry)return old;
   }
@@ -293,13 +372,16 @@ export async function converse(state,raw,{signal=new AbortController().signal,ge
     tasks:prior.steps.map(s=>s.tool),social:prior.flags.visual,follow:prior.flags.follow,
     item:prior.flags.bill?'factures':undefined,level:prior.flags.level
   }}:null;
-  const local=suggest(seed,raw);
+  const local=suggest(seed,input,started&&skip);
   if(local.id==='ready')return local;
-  const generated=await generate(local.turns,labels(local.facts),signal);
+  const generated=skip?null:await generate(local.turns,labels(local.facts),signal);
   signal.throwIfAborted();
   if(!generated){
     if(!started&&!force&&!detailed&&old.id!=='clarify'&&!old.retry)return old;
     if(!started&&!force&&!detailed&&q.length<14&&!local.plan)return old;
+    if(started&&!skip&&state.slot===local.slot&&JSON.stringify(state.facts)===JSON.stringify(local.facts)){
+      return pause(state,state.detour?'Vous pouvez dire « passer » pour y revenir plus tard.':'Je ne suis pas sûr d’avoir compris. Un exemple ou un numéro de réponse suffit.');
+    }
     return local;
   }
   const f=local.facts;

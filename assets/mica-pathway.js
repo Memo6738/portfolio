@@ -1,3 +1,4 @@
+import {exceptions} from './mica-rebond.js?v=ecoute-2';
 import {card,classify,mentions,names,normalize,tools} from './mica-answers.js?v=conversation-1';
 
 // Un parcours ne contient que des identifiants du catalogue et un indice de lecture.
@@ -123,7 +124,7 @@ function content(keys,sector,flags){
     }
     if(!flags.meeting&&!flags.offers){
       tasks.copilot=['Organiser le suivi',`Testez le suivi des ${items} dans ${support} sur trois exemples fictifs, dont un doublon.`,
-        `Prépare dans ${support} les colonnes pour suivre ${batch}. Prévois un identifiant, une date et un statut.${f.check?' Ajoute un contrôle en cas de '+f.check+'.':' Propose une règle pour isoler les doublons.'}`];
+        `Prépare dans ${support} les colonnes pour suivre ${batch}. Prévois un identifiant, une date et un statut.${f.check?' Ajoute un contrôle en cas de '+(f.checks||[f.check]).join(' ou de ')+'.':' Propose une règle pour isoler les doublons.'}`];
     }
     if(!flags.summary&&!flags.offers&&!f.compare){
       tasks.claude=['Classer les informations','Comparez trois exemples anonymisés et vérifiez que les cas ambigus restent à traiter.',
@@ -139,7 +140,7 @@ function content(keys,sector,flags){
     }
     const publishing=f.social&&(!f.multi||f.distribute||f.branch==='social'&&!f.follow);
     const target=publishing?'la publication':f.follow?'la relance':f.item==='réservations'?'la confirmation':'la notification';
-    const stop=f.check?'Bloquer en cas de '+f.check+'.':'Vérifier le statut et les doublons.';
+    const stop=f.check?'Bloquer en cas de '+(f.checks||[f.check]).join(' ou de ')+'.':'Vérifier le statut et les doublons.';
     const verify=f.draft?'Garder le brouillon sans envoi.':f.review?'Attendre une validation humaine.':'Simuler sans envoi réel.';
     const via=publishing||!f.multi?channel:'';
     const record=publishing?'le contenu validé':f.item==='factures'?'une facture':f.item==='réservations'?'une réservation':'une demande';
@@ -157,7 +158,7 @@ function content(keys,sector,flags){
       if(!publishing){
         const excess=({'Liste d’attente':'Placer la demande en liste d’attente.',
           'Clôture des inscriptions':'Fermer les inscriptions.','Alerte à l’équipe':'Alerter l’équipe.'})[f.overflow]||'Bloquer la confirmation.';
-        tasks.n8n[2]=`Vérifier la capacité ${cadence}. À ${f.capacity} places occupées, suspendre la confirmation. ${excess} ${verify}`;
+        tasks.n8n[2]=`Vérifier la capacité ${cadence}. À ${f.capacity} places occupées, suspendre la confirmation. ${excess} ${f.check?'Bloquer aussi '+exceptions(f)+'. ':''}${verify}`;
       }
     }
     if(f.private)for(const k of keys)tasks[k][2]='Sur des données fictives uniquement. '+tasks[k][2];
@@ -174,7 +175,7 @@ function content(keys,sector,flags){
       perplexity:['Choisissez un fait. Ouvrez le premier lien pour vérifier la date et le contexte.','Confrontez deux sources qui se contredisent. Vérifiez les dates et les méthodes de calcul.'],
       n8n:['Simulez une seule entrée fictive. Arrêtez le test avant tout envoi ou publication.','Rejouez deux fois la même entrée. Vérifiez que la validation reste obligatoire et qu’il n’y a aucun doublon.']
     };
-    for(const k of keys)tasks[k][1]=exercises[k][Number(flags.level==='challenge')];
+    for(const k of keys)tasks[k][1]=exercises[k][Number(flags.level==='challenge')].replace('Excel',flags.brief?.grid||'Excel');
   }
   return tasks;
 }

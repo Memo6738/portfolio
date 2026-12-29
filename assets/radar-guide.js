@@ -1,7 +1,8 @@
-import {converse,previewPlan,isProject,labels,resumeBrief} from './projet-libre.js?v=libre-1';
-import {radarPlan} from './mica-pathway.js?v=libre-1';
-import {choices,refine,lines} from './entretien.js?v=libre-1';
-import {createVoice} from './mica-voice.js?v=libre-1';
+import {asSpeech,followUp} from './mica-rebond.js?v=ecoute-2';
+import {converse,previewPlan,isProject,labels,resumeBrief} from './projet-libre.js?v=ecoute-2';
+import {radarPlan} from './mica-pathway.js?v=ecoute-2';
+import {choices,refine,lines} from './entretien.js?v=ecoute-2';
+import {createVoice} from './mica-voice.js?v=ecoute-2';
 import {downloadPlan} from './fiche-projet.js?v=libre-1';
 
 const previous='M20 12H4m7-7-7 7 7 7',arrow='M4 12h16m-7-7 7 7-7 7';
@@ -31,6 +32,7 @@ const shell=`
     <p class="guide-host">${icon('mica')} Mica <span>Guide des formations</span></p>
   </div>
   <div class="guide-pick">
+    <p class="guide-aside" hidden role="status"></p>
     <h2 tabindex="-1">Quel est votre <em>projet ?</em></h2>
     <p class="guide-intro">Racontez-moi ce que vous faites et ce qui vous prend du temps. On précisera la suite ensemble.</p>
     <div class="guide-brief" hidden></div>
@@ -55,6 +57,7 @@ const shell=`
       <div class="guide-replies"></div>
       <div class="guide-shortcuts">
         <button class="guide-prev" type="button">${icon('previous')} Revenir</button>
+        <button class="guide-advice" type="button">Un conseil ?</button>
         <button class="guide-done" type="button">Voir le parcours ${icon('arrow')}</button>
       </div>
     </div>
@@ -253,6 +256,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     input.placeholder=placeholder;input.style.height='';
     brief($('.guide-brief'));brief($('.guide-final-brief'));
     input.value='';heard.hidden=true;heard.textContent='';
+    $('.guide-aside').hidden=true;$('.guide-aside').textContent='';
     title.innerHTML=original;
     $('.guide-dialog').hidden=true;
     $('.guide-examples').hidden=false;
@@ -273,7 +277,12 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     input.value='';input.style.height='';info.hidden=true;
     input.placeholder=dialog.id==='goal'?'Ou écrivez votre projet ici':'Ou écrivez votre réponse';
     title.setAttribute('aria-live','polite');
-    title.textContent=dialog.id==='goal'?'Quel est votre projet ?':dialog.question||lines[dialog.id];
+    const tip=$('.guide-aside');
+    const question=followUp(dialog,lines[dialog.id]);
+    tip.hidden=!dialog.aside||!question;
+    tip.textContent=tip.hidden?'':dialog.aside;
+    title.textContent=(dialog.id==='goal'?'Quel est votre projet ?':question||dialog.aside).replace(/ \?/g,'\u00a0?');
+    $('.guide-advice').hidden=dialog.id==='goal'||!!dialog.recommend;
     brief($('.guide-brief'),dialog.facts);
     heard.textContent=turnText?'Vous  •  '+turnText:'';
     heard.hidden=!turnText||!!labels(dialog.facts).length;
@@ -286,14 +295,20 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     for(const choice of dialog.options||choices[dialog.id]||[]){
       const button=document.createElement('button');
       button.type='button';button.textContent=choice;
+      if(dialog.recommend===choice)button.classList.add('is-suggested');
       button.onclick=()=>respond(choice);
       replies.append(button);
     }
     light(dialog.plan);
     if(matchMedia('(max-width:820px)').matches)requestAnimationFrame(()=>{
-      if(!dialog||document.activeElement===input)return;
-      const bottom=$('.guide-form').getBoundingClientRect().bottom+12-innerHeight;
-      if(bottom>0)window.scrollBy({top:bottom,behavior:halted()?'instant':'auto'});
+      if(!dialog)return;
+      const view=window.visualViewport;
+      const room=view?.height||innerHeight;
+      const keyboard=document.activeElement===input&&room<innerHeight*.8;
+      const top=$('.guide-pick').getBoundingClientRect().top-80;
+      const bottom=$(keyboard?'.guide-form':'.guide-shortcuts').getBoundingClientRect().bottom+16;
+      const delta=Math.min(top,bottom-room-(view?.offsetTop||0));
+      if(delta>0)window.scrollBy({top:delta,behavior:halted()?'instant':'auto'});
     });
     if(dialog.retry){
       info.textContent=lines.retry;
@@ -336,12 +351,12 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
         choose();launch('',next.target);
         info.querySelector('a')?.focus({preventScroll:true});
       }
-      if(read)voice.speak(lines[next.id]);
+      if(read)voice.speak(lines[next.id],false,true);
       return;
     }
     if(next.id==='goal'){
       historyStack=[];turnText='';
-    }else if(!next.retry){
+    }else if(!next.retry&&!next.detour){
       historyStack.push({dialog,turnText});
       if(historyStack.length>5)historyStack.shift();
       turnText=text;
@@ -349,7 +364,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     const repeated=dialog.retry&&next.retry;
     dialog=next;
     showQuestion();
-    if(read&&!repeated&&dialog.id!=='goal')voice.speak(dialog.question||lines[dialog.retry?'retry':dialog.id],true);
+    if(read&&!repeated&&dialog.id!=='goal')voice.speak(asSpeech(dialog,lines[dialog.retry?'retry':dialog.id]),true,true);
     else if(repeated)stopMic('Micro en pause. Choisissez une réponse ou reprenez la dictée.');
     else if(read){voice.stop();voice.listen();}
     else if(!pack.hidden)signal.textContent='Vous pouvez continuer par écrit.';
@@ -362,6 +377,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     input.blur();spoken=true;usedMic=true;voice.listen();
   };
   stop.onclick=()=>{stopMic();light(dialog?.plan);mic.focus({preventScroll:true});};
+  $('.guide-advice').onclick=()=>respond('Un conseil ?');
   done.onclick=()=>respond('Voir mon parcours');
   $('.guide-prev').onclick=()=>{
     const previous=historyStack.pop();

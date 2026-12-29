@@ -1,5 +1,5 @@
 import {normalize} from './mica-answers.js?v=conversation-1';
-import {projectPlan,radarPlan} from './mica-pathway.js?v=libre-1';
+import {projectPlan,radarPlan} from './mica-pathway.js?v=ecoute-2';
 
 // Les mots dictés ou saisis ne sont pas conservés dans le parcours.
 export const lines={
