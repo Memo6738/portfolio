@@ -14,7 +14,7 @@ Mica choisit ses questions en fonction des informations déjà données. Le guid
 
 Dans le [mode par projet du radar](https://memo6738.github.io/portfolio/#projet), essayez « Je reçois 40 factures PDF par semaine dans Excel et je veux préparer des relances ». Demandez « Pourquoi cette question ? » ou « Un conseil ? ». Une suggestion n’est retenue qu’après confirmation. « On en est où ? » résume les points retenus et « Passer » permet de laisser une question de côté. Vous pouvez aussi corriger le tableur ou ajuster un délai déjà indiqué, par exemple « Deux jours de moins ».
 
-Ces échanges fonctionnent aussi en mode guide, sans modèle génératif. Les précisions restent sur la page. Pour le parcours vocal du radar, Mica utilise la voix locale choisie quand elle est disponible. Les questions restent visibles à l’écran.
+Ces échanges fonctionnent aussi en mode guide, sans modèle génératif. Les précisions restent sur la page. Les questions restent visibles à l’écran.
 
 Exemple de conversation à essayer dans l’ordre
 
@@ -46,14 +46,13 @@ Les informations de contact et les tarifs viennent du guide. Les exemples géné
 
 Sur téléphone, la voix est facultative. Pour dicter, le navigateur doit confirmer que le français est déjà disponible sur l’appareil et accepter le traitement local obligatoire. Sinon, vous pouvez continuer par écrit ou choisir de charger la dictée locale de 48 Mo.
 
-Le bouton **Voix** du radar et du chat propose trois débits et deux modes de lecture. Les préférences sont communes aux deux interfaces du même navigateur.
+Le bouton **Voix** du radar et du chat propose trois débits et trois modes de lecture. Les préférences sont communes aux deux interfaces du même navigateur.
 
-- **Cet appareil** utilise les voix françaises que le navigateur déclare locales. Seules ces voix sont proposées. Le choix automatique privilégie les voix signalées comme enrichies.
-- **Mica HD** utilise Kokoro, un moteur neuronal qui calcule le son sur l’appareil. Un [court extrait fixe](assets/voix/extrait-mica-hd.wav) permet d’écouter le timbre avant de charger le module de 110 Mo. Le chargement se lance uniquement sur demande dans ce panneau. Le navigateur conserve les fichiers si l’espace disponible le permet. Le bouton « Retirer la voix de cet appareil » les supprime. Le navigateur peut aussi les effacer pour libérer du stockage.
+- **HD rapide** est le mode par défaut. La page charge un index et 175 extraits de la voix de Mica, soit 4,1 Mo au total. Ces deux fichiers sont identiques pour tous les sujets. Le navigateur choisit les extraits et peut enchaîner une confirmation et une question. Certaines questions du radar sont plus courtes à l’oral. Pour un texte inédit ou si le son n’est pas encore prêt, la voix française de l’appareil prend le relais quand elle est disponible. Le texte complet reste visible.
+- **Appareil** utilise les voix françaises que le navigateur déclare locales. Le choix automatique privilégie les voix signalées comme enrichies.
+- **HD complète** permet de produire des réponses inédites avec le timbre de Mica. Un [court extrait fixe](assets/voix/extrait-mica-hd.wav) permet d’écouter cette voix avant de choisir de charger le moteur Kokoro de 110 Mo. Le calcul du son se fait sur l’appareil et peut prendre plus de temps que la lecture. Le navigateur conserve les fichiers si l’espace disponible le permet. Le bouton « Retirer la voix de cet appareil » les supprime.
 
-Les phrases et le son de la discussion restent sur la page. Pour un échange rapide sur un téléphone peu puissant, privilégiez « Cet appareil ». Avec Mica HD, le temps de préparation dépend du téléphone et peut dépasser la durée de lecture.
-
-Sur ordinateur, le micro nécessite une autorisation et charge la reconnaissance du français à la demande. Pour lire une réponse inédite, le navigateur peut charger la voix synthétique. Voir les [crédits des composants vocaux](assets/voix/CREDITS.txt).
+Le micro nécessite une autorisation. Sur ordinateur, la reconnaissance du français se charge à la demande. Les questions, les réponses et le son de la discussion restent sur l’appareil. Voir les [crédits des composants vocaux](assets/voix/CREDITS.txt).
 
 ## Publication
 

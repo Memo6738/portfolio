@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
 import {speechPlan,spokenText,mouthTrack,frenchVoices,configure} from '../assets/mica-parole.js?v=timbre-1';
 import {createVoice} from '../assets/mica-voice.js';
+import {prepareFast,instantAudio} from '../assets/mica-rapide.js?v=direct-1';
 import {installPack,packSize} from '../assets/mica-pack.js';
 
 const voices=[
@@ -101,4 +102,57 @@ test('Un chargement interrompu est nettoyé sans laisser de voix à moitié inst
   stub(t,'fetch',()=>assert.fail('Chargement annulé'));
   await assert.rejects(installPack(ctl.signal,()=>{}),{name:'AbortError'});
   assert.equal(cleared,true);
+});
+
+const rapidFiles=ext=>new URL('../assets/voix/rapide.'+ext,import.meta.url);
+test('Les extraits HD et leurs repères labiaux tiennent dans moins de 5 Mo',()=>{
+  const audio=readFileSync(rapidFiles('bin'));
+  const book=readFileSync(rapidFiles('json'));
+  assert.ok(audio.length+book.length<5000000);
+  const entries=Object.values(JSON.parse(book));
+  assert.equal(entries.length,175);
+  let offset=0;
+  for(const [start,len,marks] of entries){
+    assert.equal(start,offset);
+    assert.equal(audio.toString('ascii',start,start+3),'ID3');
+    assert.ok(len>0&&marks.length>=2&&marks.length%2===0);
+    for(let i=0;i<marks.length;i+=2){
+      assert.ok(marks[i]>=(marks[i-2]??0));
+      assert.ok(Number.isInteger(marks[i+1])&&marks[i+1]>=0&&marks[i+1]<8);
+    }
+    offset+=len;
+  }
+  assert.equal(offset,audio.length);
+});
+
+test('HD rapide utilise deux fichiers fixes, y compris pour un échange personnalisé',async t=>{
+  const calls=[];
+  stub(t,'fetch',async(url,options)=>{
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.referrerPolicy,'no-referrer');
+    assert.equal(options.mode,'same-origin');
+    calls.push(url.href);
+    return new Response(readFileSync(url));
+  });
+  const ctx={decodeAudioData:async bits=>{
+    assert.equal(Buffer.from(bits).toString('ascii',0,3),'ID3');
+    return {getChannelData:()=>new Float32Array(2),duration:1};
+  }};
+  const ctl=new AbortController();
+  const read=(text,state)=>instantAudio(ctx,text,state,ctl.signal);
+  await Promise.all([prepareFast(),prepareFast()]);
+  assert.deepEqual(calls,['json','bin'].map(ext=>rapidFiles(ext).href+'?v=direct-1'));
+  const hi="Salut ! Qu'est-ce qui te prend le plus de temps en ce moment ?";
+  assert.equal((await read(hi)).length,1);
+  const question='Pour les 40 factures, dans quel cas faut-il bloquer la relance ?';
+  const state={id:'free',slot:'block',facts:{follow:true,item:'factures'},question};
+  const aside='On bloque la relance si la facture est réglée.';
+  assert.equal((await read(question,state)).length,1);
+  assert.equal((await read(aside+' '+question,{...state,aside})).length,2);
+  assert.equal(await read(question,{...state,generated:true}),undefined);
+  assert.equal(await read('On attend 23 jours. '+question,state),undefined);
+  assert.equal(await read('Texte inédit à conserver en entier.'),undefined);
+  ctl.abort();
+  assert.equal(await read(hi),undefined);
+  assert.equal(calls.length,2);
 });

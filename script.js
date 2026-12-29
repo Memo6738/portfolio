@@ -325,7 +325,7 @@
   $('year').textContent = new Date().getFullYear();
   addEventListener('hashchange',deepLink);
   deepLink();
-  import('./assets/radar-guide.js?v=timbre-1').then(({connect})=>{
+  import('./assets/radar-guide.js?v=direct-1').then(({connect})=>{
     guide=connect({section,stage,stations,select,home,showPanel,cancelHover});
     if(location.hash==='#projet')guide.open();
   }).catch(error=>{console.warn('Guide par projet indisponible',error);});
