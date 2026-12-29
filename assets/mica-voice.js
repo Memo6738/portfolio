@@ -64,7 +64,7 @@ export const mobile=!!(device.userAgentData?.mobile||/Android|iPhone|iPad|iPod|M
 export function createVoice({change,partial,submit,optional,retry,guided=false}){
   let audio,worklet,model,retire,seq=0,state='idle',clips=[],abort,meter=0;
   let session=false,resumeTimer;
-  let lastPartial='',recorder,stream,processor,source,deadline,finishTimer,micLevel=0;
+  let lastPartial='',recorder,stream,processor,source,deadline,finishTimer,turnLimit,micLevel=0;
   const captureStates=['engine','permission','listening','final'];
   const capturing=()=>captureStates.includes(state);
   const playing=()=>state==='speaking'||state==='loading';
@@ -80,7 +80,7 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     return audio;
   }
   function releaseMic(keep=false){
-    clearTimeout(deadline);
+    clearTimeout(deadline);clearTimeout(turnLimit);
     if(processor){
       if(processor.port){processor.port.onmessage=null;processor.port.close();}
       else processor.onaudioprocess=null;
@@ -101,7 +101,7 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     model?.terminate();model=null;
   }
   // Sur téléphone, ne lire et ne transcrire qu'avec les ressources déjà locales.
-  let recognition,utterance,wordAt,localMic=false,localVoice=false;
+  let recognition,utterance,wordAt,localMic=false,localVoice=false,noReading=false;
   function cancelDevice(){
     const rec=recognition;
     recognition=null;
@@ -112,6 +112,11 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     }
   }
   function offer(kind){
+    if(guided&&kind==='voice'){
+      noReading=true;
+      if(session)resumeListening();else stop('Question affichée, aucune voix française locale disponible.');
+      return;
+    }
     stop(kind==='mic'?'Ce navigateur ne propose pas de dictée française locale. Vous pouvez écrire ici.':
       'Aucune voix française locale disponible. La réponse reste à l’écran.');
     const token=seq;
@@ -149,13 +154,18 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     rec.onstart=()=>{
       if(id!==seq)return;
       clearTimeout(deadline);
-      set('listening');
+      set('listening',noReading?'Question à l’écran. Vous pouvez répondre au micro.':'');
+      noReading=false;
       deadline=setTimeout(finish,30000);
+      if(guided)turnLimit=setTimeout(finish,90000);
     };
     rec.onresult=e=>{
       if(id!==seq)return;
       const lines=Array.from(e.results);
       last=lines.map(r=>r[0].transcript).join(' ').trim();
+      if(last&&guided&&state==='listening'){
+        clearTimeout(deadline);deadline=setTimeout(finish,30000);
+      }
       if(last)partial(formatQuestion(last));
       if(lines.length&&lines.every(r=>r.isFinal))done();
     };
@@ -225,7 +235,7 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     clips=[];meter=0;
   }
   function stop(note=''){
-    session=false;
+    noReading=false;session=false;
     clearTurn();
     set('idle',note);
   }
@@ -289,12 +299,12 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     };
     synth.postMessage({id,text});
   }
-  async function speak(text,reply=false){
+  async function speak(text,reply=false,custom=false){
     if(reply&&session)clearTurn();
     else stop();
     const id=seq;
     set('loading');
-    if(!guided&&mobile&&!localVoice){
+    if(!guided&&(mobile||custom)&&!localVoice){
       try{await deviceSpeak(text,id);}
       catch{if(id===seq)offer('voice');}
       return;
@@ -307,7 +317,11 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
       if(id!==seq)return;
       const parts=text.split(/\n\n+/);
       if(parts.some(part=>!Object.hasOwn(bank,part.trim()))){
-        if(guided)throw Error('question indisponible');
+        if(guided){
+          // Questions composées sur cet appareil, lues uniquement par une voix hors ligne.
+          try{await deviceSpeak(text,id);}catch{if(id===seq)offer('voice');}
+          return;
+        }
         sayNew(text,id,ctx);
         return;
       }
@@ -421,6 +435,9 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
       let quiet=0;
       recorder.on('partialresult',({result})=>{
         if(id!==seq||!result.partial||lastPartial===result.partial)return;
+        if(guided&&state==='listening'){
+          clearTimeout(deadline);deadline=setTimeout(finish,30000);
+        }
         lastPartial=result.partial;
         partial(formatQuestion(lastPartial));
       });
@@ -441,7 +458,7 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
         micLevel=clamp(Math.sqrt(sum/samples.length)*9);
         recorder.acceptWaveformFloat(samples,ctx.sampleRate);
         quiet=micLevel<.092?quiet+samples.length/ctx.sampleRate:0;
-        if(lastPartial&&quiet>.95)finish();
+        if(lastPartial&&quiet>(guided?1.28:.95))finish();
       };
       if(modern){
         processor=new AudioWorkletNode(ctx,'mica-capture');
@@ -451,8 +468,10 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
         processor.onaudioprocess=e=>capture(e.inputBuffer.getChannelData(0));
       }
       source.connect(processor);processor.connect(ctx.destination);
-      set('listening');
+      set('listening',noReading?'Question à l’écran. Vous pouvez répondre au micro.':'');
+      noReading=false;
       deadline=setTimeout(finish,30000);
+      if(guided)turnLimit=setTimeout(finish,90000);
     }catch(error){
       if(id!==seq)return;
       const reasons={
@@ -467,7 +486,10 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     stop();disposeModel();releaseVoice();
     audio?.close().catch(()=>{});audio=null;
   }
-  return {stop,speak,prime,pose,listen,prepare,playing,capturing,dispose,finish,
+  function hold(){
+    if(session&&state!=='waiting'){clearTurn();set('waiting');}
+  }
+  return {stop,speak,prime,pose,listen,prepare,playing,capturing,dispose,finish,hold,
     conversation:()=>session,skip:()=>{if(session&&playing())resumeListening();}};
 
 }

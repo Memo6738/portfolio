@@ -42,16 +42,24 @@ function promptFor(guide,task,{names,outline,descriptions}){
   return 'Réponds au visiteur en français, en deux phrases courtes. Adapte cette fiche à sa situation sans ajouter de service : '+detail;
 }
 
+let shared;
 export function reader(copy){
+  if(shared?.url===copy.key.url)return shared.engine;
+  const engine=makeReader(copy);
+  shared={url:copy.key.url,engine};
+  return engine;
+}
+
+function makeReader(copy){
   let loaded,queue=Promise.resolve();
-  return function compose(current,guide,task,facts,signal){
+  return function compose(current,guide,task,facts,signal,system=''){
     const next=queue.then(async()=>{
       signal.throwIfAborted();
       loaded??=load(copy);
       const engine=await loaded;
       signal.throwIfAborted();
-      const messages=[{role:'system',content:promptFor(guide,task,facts)},{role:'user',content:current}];
-      const result=await engine.createChatCompletion({messages,max_tokens:85,temperature:0,top_p:0.9,top_k:40,abortSignal:signal});
+      const messages=[{role:'system',content:system||promptFor(guide,task,facts)},{role:'user',content:current}];
+      const result=await engine.createChatCompletion({messages,max_tokens:system?155:85,temperature:0,top_p:0.9,top_k:40,abortSignal:signal});
       const raw=result.choices[0].message.content;
       return (task&&raw.trim().match(/^.+?[.!?](?=\s|$)/s)?.[0])||raw;
     });
