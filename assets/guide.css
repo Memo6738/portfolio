@@ -43,8 +43,8 @@ body.paused :is(.guide-pick,.guide-result){animation:none}
 .guide-card .guide-intro,.guide-action{font-size:clamp(16px,1.21vw,19px);margin:18px 0 23px;max-width:46ch;line-height:1.5;text-wrap:pretty}
 .guide-form{display:flex;align-items:center;border:1px solid #82c9d590;padding:6px 6px 6px 20px;border-radius:15px;background:#051524ce;gap:10px}
 .guide-form:focus-within{border-color:var(--mint);box-shadow:0 0 0 3px #76f5d61c}
-.guide-form input{border:0;background:transparent;outline:none;flex:auto;width:0;line-height:1.4;font-size:16px;letter-spacing:-.012em}
-.guide-form input::placeholder{color:#a1bbce;opacity:1}
+.guide-form textarea{border:0;background:transparent;outline:none;flex:auto;width:0;line-height:1.4;font-size:16px;letter-spacing:-.012em}
+.guide-form textarea::placeholder{color:#a1bbce;opacity:1}
 .guide-form button,.guide-card .guide-forward{background:var(--accent);color:var(--ink);font-weight:560}
 .guide-form button{width:44px;border-radius:10px;flex:none}
 .guide-form button:hover,.guide-card .guide-forward:hover{color:var(--ink);filter:brightness(1.12)}
@@ -139,7 +139,7 @@ body.paused :is(.guide-pick,.guide-result){animation:none}
   .guide-card .guide-restart{min-height:44px}
 }
 @media(max-width:366px){
-  .guide-form input::placeholder{font-size:13px}
+  .guide-form textarea::placeholder{font-size:13px}
   .guide-card .guide-forward{padding:9px 11px;font-size:13px}
   .guide-actions{column-gap:10px}
   .guide-progress{column-gap:11px}
@@ -221,7 +221,7 @@ body.paused :is(.guide-pick,.guide-result){animation:none}
   .guide-card .guide-options{margin:0 0 3px}
   .guide-card .guide-level,.guide-card .guide-refine{font-size:13px}
 }
-@media(max-width:370px){.guide-card .guide-mic{font-size:14px}.guide-card .guide-replies{gap:6px}.guide-card .guide-form input::placeholder{font-size:13px}}
+@media(max-width:370px){.guide-card .guide-mic{font-size:14px}.guide-card .guide-replies{gap:6px}.guide-card .guide-form textarea::placeholder{font-size:13px}}
 
 .guide-pick:has(.guide-pack:not([hidden])) .guide-audio{display:none}
 .guide-pick:has(.guide-pack:not([hidden])) .guide-pack{margin:12px 0 3px;padding:11px 15px;background:#133e43;border:1px solid #78f3da60;border-radius:12px;text-decoration:none}
@@ -233,5 +233,28 @@ body.paused :is(.guide-pick,.guide-result){animation:none}
 
 .mic-label{white-space:nowrap;flex:none}
 .mic-wave{min-width:0}
-#project-guide input:focus-visible{outline:none}
+#project-guide textarea:focus-visible{outline:none}
 @media(min-width:821px) and (max-width:1070px){.guide-card .guide-mic{gap:8px;font-size:14px;padding-right:10px}}
+
+/* Le texte du projet grandit jusqu’à cinq lignes. */
+.guide-form textarea{resize:none;min-height:23px;max-height:116px;padding:0;box-shadow:none;font-family:inherit;color:#f3fbff;scrollbar-width:thin}
+.guide-brief,.guide-final-brief{display:flex;gap:6px;flex-wrap:wrap;margin:15px 0 6px}
+.guide-brief span,.guide-final-brief span{border:1px solid #6be4d32e;background:#12343d9e;padding:5px 10px 6px;
+  color:#b5eee5;line-height:1.28;font-size:13px;border-radius:8px;letter-spacing:-.01em}
+.guide-brief span:first-child,.guide-final-brief span:first-child{color:var(--mint);background:#144340a1}
+.guide-card[data-interview=free] .guide-pick h2{font-size:clamp(28px,min(2.93vw,5.25svh),48px);text-wrap:pretty}
+.guide-card[data-pending] .guide-replies{pointer-events:none;opacity:.5}
+.guide-card[data-pending] .guide-form{border-color:var(--mint)}
+.guide-card[data-pending] .guide-signal{color:var(--mint)}
+.guide-card .guide-progress{row-gap:2px}
+.guide-card .guide-progress button{min-height:41px}
+.guide-result:has(.guide-final-brief:not([hidden])) h2{font-size:clamp(36px,min(3.9vw,6.6svh),66px)}
+.guide-final-brief{margin-top:5px}
+@media(max-width:820px){
+  .guide-card[data-interview=free] .guide-pick h2{font-size:clamp(21px,5.7vw,32px)}
+  .guide-brief,.guide-final-brief{margin:11px 0 5px;gap:5px}
+  .guide-brief span,.guide-final-brief span{font-size:12px;padding:4px 8px}
+  .guide-result:has(.guide-final-brief:not([hidden])) h2{font-size:clamp(27px,6.5vw,36px)}
+  .guide-card .guide-progress{gap:0 12px}
+  .guide-card .guide-progress button{min-height:44px}
+}

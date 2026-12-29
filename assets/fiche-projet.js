@@ -1,4 +1,4 @@
-// Une seule page A4, sans réseau ni dépendance. Seuls les libellés du catalogue
+// Trois étapes par page A4, sans réseau ni dépendance. Seuls les libellés du catalogue
 // entrent dans la fiche. Les polices PDF standard sont encodées en WinAnsi.
 const special={'€':128,'œ':156,'Œ':140,'‘':145,'’':146,'“':147,'”':148,'…':133,'–':150,'—':151,'•':149,' ':32};
 function hex(text){
@@ -16,7 +16,7 @@ function wrap(text,limit){
   if(line)lines.push(line);
   return lines;
 }
-export function planPDF(steps) {
+function sheet(steps,page,total) {
   const ink='.026 .092 .15',teal='.02 .36 .34',mint='.46 .96 .84',muted='.26 .36 .44',sky='.91 .97 .97';
   const site='https://memo6738.github.io/portfolio/';
   const links=[];
@@ -32,6 +32,7 @@ export function planPDF(steps) {
     links.push(`<< /Type /Annot /Subtype /Link /Rect [${x} ${842-y-6} ${x+w} ${842-y+14}] /Border [0 0 0] /A << /S /URI /URI ${hex(site+path)} >> >>`);
   }
   rect(0,0,595,131,ink);
+  if(total>1)label('Page '+(page+1)+' / '+total,361,37,11,mint,2);
   label('MCA',36,37,15,mint,2);
   label('Mehmet Can Aslan',85,37,11,'1 1 1',2);
   label('Mon parcours avec Mica',35,81,28,'1 1 1',2);
@@ -45,7 +46,7 @@ export function planPDF(steps) {
   const pitch=steps.length===3?193:217;
   steps.forEach((s,i)=>{
     const y=159+i*pitch;
-    label('0'+(i+1),36,y+7,13,teal,2);
+    label('0'+(3*page+i+1),36,y+7,13,teal,2);
     label(s.name,68,y+7,13,teal,2);
     label('Voir la formation',469,y+7,10,teal,2);
     rect(469,y+10,79,.6,teal);link('formations/'+s.tool+'/',465,y+7,90);
@@ -67,14 +68,27 @@ export function planPDF(steps) {
   label('Mehmet Can Aslan   /   Formateur IA et technicien informatique',36,819,10,'1 1 1');
   label('Explorer le labo',469,819,11,mint,2);link('#labo',463,819,96);
   const stream=cmds.join('\n')+'\n';
+  return {stream,links};
+}
+
+export function planPDF(steps) {
+  const countPages=Math.ceil(steps.length/3);
+  const pages=[];
   const objects=[
-    '<< /Type /Catalog /Pages 2 0 R /Lang (fr-FR) >>',
-    '<< /Type /Pages /Count 1 /Kids [3 0 R] >>',
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R /Annots [${links.map((_,i)=>(7+i)+' 0 R').join(' ')}] >>`,
+    '<< /Type /Catalog /Pages 2 0 R /Lang (fr-FR) >>','',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-    `<< /Length ${stream.length} >>\nstream\n${stream}endstream`,...links
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'
   ];
+  for(let i=0;i<countPages;i++){
+    const {stream,links}=sheet(steps.slice(i*3,i*3+3),i,countPages);
+    const id=objects.length+1;
+    pages.push(id+' 0 R');
+    const refs=links.map((_,j)=>(id+2+j)+' 0 R').join(' ');
+    objects.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${id+1} 0 R /Annots [${refs}] >>`,
+      `<< /Length ${stream.length} >>\nstream\n${stream}endstream`,...links);
+  }
+  objects[1]=`<< /Type /Pages /Count ${countPages} /Kids [${pages.join(' ')}] >>`;
   let pdf='%PDF-1.4\n',table='0000000000 65535 f \n';
   objects.forEach((body,i)=>{
     table+=String(pdf.length).padStart(10,'0')+' 00000 n \n';

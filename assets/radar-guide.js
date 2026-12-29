@@ -1,7 +1,8 @@
-import {radarPlan} from './mica-pathway.js?v=ecoute-1';
-import {answer,choices,refine,lines} from './entretien.js?v=ecoute-1';
-import {createVoice} from './mica-voice.js?v=ecoute-1';
-import {downloadPlan} from './fiche-projet.js?v=guide-1';
+import {converse,previewPlan,isProject,labels,resumeBrief} from './projet-libre.js?v=libre-1';
+import {radarPlan} from './mica-pathway.js?v=libre-1';
+import {choices,refine,lines} from './entretien.js?v=libre-1';
+import {createVoice} from './mica-voice.js?v=libre-1';
+import {downloadPlan} from './fiche-projet.js?v=libre-1';
 
 const previous='M20 12H4m7-7-7 7 7 7',arrow='M4 12h16m-7-7 7 7-7 7';
 const paths={
@@ -31,7 +32,8 @@ const shell=`
   </div>
   <div class="guide-pick">
     <h2 tabindex="-1">Quel est votre <em>projet ?</em></h2>
-    <p class="guide-intro">Décrivez votre projet au micro pour que je vous guide, ou écrivez-le pour obtenir une première proposition.</p>
+    <p class="guide-intro">Racontez-moi ce que vous faites et ce qui vous prend du temps. On précisera la suite ensemble.</p>
+    <div class="guide-brief" hidden></div>
     <p class="guide-heard" hidden></p>
     <div class="guide-audio">
       <button class="guide-mic" type="button" aria-describedby="mic-info">
@@ -44,8 +46,8 @@ const shell=`
     <p class="guide-signal" role="status" id="mic-info"></p>
     <button class="guide-pack" type="button" hidden>Charger la dictée française (48 Mo)</button>
     <form class="guide-form" autocomplete="off">
-      <label class="spoken" for="goal">Votre projet en une phrase</label>
-      <input id="goal" type="text" placeholder="Ex. Trier mes factures dans Excel" autocomplete="off" maxlength="200" enterkeyhint="go" required>
+      <label class="spoken" for="goal">Votre projet ou votre réponse</label>
+      <textarea id="goal" rows="1" autocomplete="off" spellcheck="false" maxlength="1200" placeholder="Ex. Trier mes factures dans Excel" enterkeyhint="send" required></textarea>
       <button type="submit" aria-label="Trouver les étapes de mon projet">${icon('send')}</button>
     </form>
     <div class="guide-response" role="status" hidden></div>
@@ -60,6 +62,7 @@ const shell=`
     <p class="guide-local">Dictée locale. Le micro reprend après chaque question.</p>
   </div>
   <div class="guide-result" hidden>
+    <div class="guide-final-brief" hidden></div>
     <div class="guide-options"><span class="guide-level"></span></div>
     <div class="guide-progress" role="group" aria-label="Étapes du projet"></div>
     <div class="guide-step" aria-live="polite">
@@ -154,6 +157,36 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
   const heard=$('.guide-heard'),replies=$('.guide-replies'),done=$('.guide-done');
   const bars=[...mic.querySelectorAll('i')];
   let dialog=null,historyStack=[],listeningState='idle',raf=0,turnText='',spoken=false;
+  let pending=null,usedMic=false;
+  function fit(){
+    input.style.height='auto';
+    input.style.height=Math.min(116,Math.max(23,input.scrollHeight))+'px';
+    input.scrollTop=input.scrollHeight;
+  }
+  function brief(node,facts){
+    const summary=labels(facts);
+    node.hidden=summary.length===0;
+    node.replaceChildren(...summary.map(label=>{
+      const tag=document.createElement('span');tag.textContent=label;return tag;
+    }));
+  }
+  function busy(value){
+    pending=value;
+    card.toggleAttribute('data-pending',!!value);
+    card.setAttribute('aria-busy',String(!!value));
+    $('.guide-form button').disabled=!!value;
+    if(value){
+      mic.disabled=true;signal.hidden=false;
+      signal.textContent='Mica réfléchit à votre projet…';
+    }else if(!voice.conversation()&&!voice.playing()){
+      mic.disabled=false;
+      if(listeningState==='idle')status('idle');
+    }
+  }
+  function cancel(){
+    if(!pending)return;
+    pending.abort();busy(null);
+  }
   const voice=createVoice({
     guided:true,change:status,
     optional(kind,activate){
@@ -163,7 +196,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     },
     partial(text){
       if(!dialog)return;
-      input.value=text.slice(0,200);input.scrollLeft=input.scrollWidth;
+      input.value=text.slice(0,1200);fit();
       preview(text);
     },
     submit(text){if(dialog)respond(text);}
@@ -192,7 +225,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     $('.mic-label').textContent=({
       engine:'Préparation…',permission:'Autoriser le micro',listening:'Je vous écoute',final:'Transcription…',
       waiting:'Un instant…',loading:'Préparation…',speaking:'Mica vous parle',returning:'À vous…'
-    })[state]||(dialog?'Reprendre le micro':'Parler à Mica');
+    })[state]||(dialog&&usedMic?'Reprendre le micro':'Parler à Mica');
     const label=state==='listening'?'Terminer ma réponse':voice.playing()?'Passer la question et répondre':$('.mic-label').textContent;
     mic.setAttribute('aria-label',label);
     mic.title=label;
@@ -200,7 +233,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
       engine:'Chargement de la dictée locale…',permission:'Autorisez le micro dans votre navigateur.',
       listening:'Parlez, puis marquez une pause. Dites « stop » pour couper le micro.',
       speaking:voice.conversation()?'Le micro reprendra après la question.':'Micro coupé.',loading:'Le micro est en pause.',
-      idle:dialog?'Micro coupé. Vous pouvez écrire ou choisir une réponse.':''
+      idle:dialog&&usedMic?'Micro coupé. Vous pouvez écrire ou choisir une réponse.':''
     })[state]||'';
     signal.hidden=!signal.textContent;
     $('.guide-refine').textContent=!dialog&&voice.playing()?'Couper la voix':'Affiner avec Mica';
@@ -210,14 +243,15 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     pulse();
   }
   function stopMic(note=''){
-    spoken=false;
+    cancel();spoken=false;
     voice.stop(note);
   }
   function resetDialog(){
-    dialog=null;historyStack=[];turnText='';
+    dialog=null;historyStack=[];turnText='';usedMic=false;
     stopMic();
     delete card.dataset.interview;
-    input.placeholder=placeholder;
+    input.placeholder=placeholder;input.style.height='';
+    brief($('.guide-brief'));brief($('.guide-final-brief'));
     input.value='';heard.hidden=true;heard.textContent='';
     title.innerHTML=original;
     $('.guide-dialog').hidden=true;
@@ -231,24 +265,25 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     if(route.join()!==indices.join())highlight(indices);
   }
   function preview(text){
-    const guess=text.trim()?answer(dialog,text):null;
-    light(guess?.plan||dialog.plan);
+    const guess=text.trim()?previewPlan(dialog,text):null;
+    light(guess||dialog?.plan);
   }
   function showQuestion(){
     card.dataset.interview=dialog.id;
-    input.value='';info.hidden=true;
+    input.value='';input.style.height='';info.hidden=true;
     input.placeholder=dialog.id==='goal'?'Ou écrivez votre projet ici':'Ou écrivez votre réponse';
     title.setAttribute('aria-live','polite');
-    title.textContent=dialog.id==='goal'?'Quel est votre projet ?':lines[dialog.id];
+    title.textContent=dialog.id==='goal'?'Quel est votre projet ?':dialog.question||lines[dialog.id];
+    brief($('.guide-brief'),dialog.facts);
     heard.textContent=turnText?'Vous  •  '+turnText:'';
-    heard.hidden=!turnText;
+    heard.hidden=!turnText||!!labels(dialog.facts).length;
     $('.guide-host').hidden=true;$('.guide-restart').hidden=false;
     $('.guide-dialog').hidden=false;
     $('.guide-examples').hidden=$('.guide-local').hidden=$('.guide-intro').hidden=true;
     done.hidden=!dialog.plan;
     $('.guide-prev').hidden=!historyStack.length;
     replies.replaceChildren();
-    for(const choice of choices[dialog.id]||[]){
+    for(const choice of dialog.options||choices[dialog.id]||[]){
       const button=document.createElement('button');
       button.type='button';button.textContent=choice;
       button.onclick=()=>respond(choice);
@@ -270,14 +305,27 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     if(plan)choose();
     dialog=next||{id:'goal'};
     showQuestion();status('idle');
-    if(start&&dialog.id==='goal'){input.value=start;preview(start);}
+    if(start&&dialog.id==='goal'){input.value=start;fit();preview(start);}
   }
-  function respond(raw){
+  async function respond(raw){
     const text=raw.trim();
     if(!dialog||!text)return;
-    const next=answer(dialog,text);
     const read=spoken&&voice.conversation()&&!['permission','engine'].includes(listeningState);
     if(spoken&&!read)stopMic();
+    cancel();
+    if(read)voice.hold();
+    const owner=new AbortController();
+    busy(owner);
+    let next;
+    try{
+      next=await converse(dialog,text,{signal:owner.signal});
+    }catch{
+      if(pending!==owner)return;
+      stopMic('Je n’ai pas pu préciser ce point. Reformulez-le ou revenez en arrière.');
+      return;
+    }
+    if(pending!==owner||owner.signal.aborted||!active)return;
+    busy(null);
     if(next.id==='stop'){
       input.value='';stopMic('Micro coupé. Vous pouvez continuer par écrit.');light(dialog.plan);return;
     }
@@ -301,7 +349,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     const repeated=dialog.retry&&next.retry;
     dialog=next;
     showQuestion();
-    if(read&&!repeated&&dialog.id!=='goal')voice.speak(lines[dialog.retry?'retry':dialog.id],true);
+    if(read&&!repeated&&dialog.id!=='goal')voice.speak(dialog.question||lines[dialog.retry?'retry':dialog.id],true);
     else if(repeated)stopMic('Micro en pause. Choisissez une réponse ou reprenez la dictée.');
     else if(read){voice.stop();voice.listen();}
     else if(!pack.hidden)signal.textContent='Vous pouvez continuer par écrit.';
@@ -311,7 +359,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     if(listeningState==='listening'){voice.finish();return;}
     if(voice.playing()&&voice.conversation()){voice.skip();return;}
     if(!dialog)begin();
-    input.blur();spoken=true;voice.listen();
+    input.blur();spoken=true;usedMic=true;voice.listen();
   };
   stop.onclick=()=>{stopMic();light(dialog?.plan);mic.focus({preventScroll:true});};
   done.onclick=()=>respond('Voir mon parcours');
@@ -323,14 +371,14 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
   };
   $('.guide-refine').onclick=()=>{
     if(voice.playing()){stopMic();return;}
-    begin(refine(plan));title.focus({preventScroll:true});
+    begin(resumeBrief(plan)||refine(plan));title.focus({preventScroll:true});
     if(scrollY>0)window.scrollTo({top:0,behavior:'instant'});
   };
   function suspend(){
-    if(voice.conversation()||voice.playing()||!pack.hidden)stopMic();
+    if(pending||voice.conversation()||voice.playing()||!pack.hidden)stopMic();
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
-  window.addEventListener('pagehide',()=>{spoken=false;voice.dispose();});
+  window.addEventListener('pagehide',()=>{cancel();spoken=false;voice.dispose();});
   window.addEventListener('mica:open',suspend);
   document.addEventListener('click',e=>{
     if(e.target.closest('[data-lab],.topbar a,.topbar button,.guide-course,.guide-forward,.guide-lab,.guide-download'))suspend();
@@ -434,7 +482,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
       return;
     }
     input.value='';
-    plan=suggestion;
+    plan=suggestion;brief($('.guide-final-brief'),plan.flags.brief);
     delete stage.dataset.pilot;
     $('.guide-result').hidden=$('.guide-restart').hidden=false;
     $('.guide-pick').hidden=$('.guide-host').hidden=true;
@@ -446,7 +494,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
   function pick(i){
     const j=route.indexOf(i);
     if(dialog&&j>=0){
-      const selected=(input.value&&answer(dialog,input.value).plan)||dialog.plan;
+      const selected=(input.value&&previewPlan(dialog,input.value))||dialog.plan;
       if(selected){resetDialog();launch('',selected);if(j<selected.steps.length)display(j,true);return;}
     }
     if(j>=0&&plan){display(j,false);return;}
@@ -455,8 +503,19 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
   }
   byTool.onclick=()=>{if(active)close();else home();};
   byProject.onclick=()=>{if(!active)open();else if(plan||dialog)choose();$('.guide-pick h2').focus({preventScroll:true});};
-  $('.guide-form').onsubmit=e=>{e.preventDefault();if(dialog)respond(input.value);else launch(input.value);};
-  input.oninput=()=>{info.hidden=true;if(dialog){stopMic();preview(input.value);}};
+  $('.guide-form').onsubmit=e=>{
+    e.preventDefault();
+    if(!input.value.trim()||pending)return;
+    const value=input.value;
+    if(!dialog&&isProject(value))begin();
+    if(dialog)respond(value);else launch(value);
+  };
+  input.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
+      e.preventDefault();$('.guide-form').requestSubmit();
+    }
+  });
+  input.oninput=()=>{fit();info.hidden=true;if(dialog){stopMic();preview(input.value);}};
   input.addEventListener('focus',()=>{if(dialog&&voice.conversation())stopMic();});
   $('.guide-examples').onclick=e=>{
     const button=e.target.closest('[data-example]');
@@ -493,6 +552,14 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
   $('.guide-download').onclick=()=>{
     try{downloadPlan(plan.steps);$('.guide-alert').textContent='Fiche PDF prête, avec toutes les étapes.';}
     catch{$('.guide-alert').textContent='Impossible de créer la fiche. Vous pouvez copier chaque consigne.';}
+  };
+  // Le panneau de Mica peut passer la main au radar, sans données dans l’URL.
+  window.MCA.showProject=state=>{
+    if(!active)open();else choose();
+    if(state.id==='ready'&&state.plan)launch('',state.plan);
+    else begin(state);
+    window.scrollTo({top:0,behavior:'instant'});
+    (plan?$('.guide-result h2'):title).focus({preventScroll:true});
   };
   help.querySelector('.radar-modes').hidden=false;
   help.querySelectorAll('.desktop-hint,.touch-hint').forEach(el=>el.hidden=true);

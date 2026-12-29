@@ -1,11 +1,11 @@
 import {explore,refine} from './mica-conversation.js?v=rebond-1';
 import {clarify,chat,preferences,remember} from './mica-dialogue.js?v=conversation-1';
 import {draft} from './mica-drafts.js?v=conversation-1';
-import {pathway} from './mica-pathway.js?v=ecoute-1';
+import {pathway} from './mica-pathway.js?v=libre-1';
 import {answer,normalize,names,outline,descriptions} from './mica-answers.js?v=conversation-1';
 import {checks,workshop,activity,introduce,serviceIdea} from './mica-workshop.js?v=conversation-1';
 import {tutor} from './mica-lessons.js?v=conversation-1';
-import {savedModel,reader} from './mica-installed.js?v=conversation-1';
+import {savedModel,reader} from './mica-installed.js?v=libre-1';
 
 // Seule une installation française déjà utilisable est éligible.
 const french={expectedInputs:[{type:'text',languages:['fr']}],expectedOutputs:[{type:'text',languages:['fr']}]};

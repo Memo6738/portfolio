@@ -108,6 +108,60 @@ function content(keys,sector,flags){
     tasks.claude=['Résumer le document','Retirez les noms et coordonnées. Vérifiez chaque point du résumé en retrouvant le passage correspondant.',
       'Résume ce document en cinq points. Pour chacun, indique le passage qui le justifie. Sépare les faits établis des questions encore ouvertes.'];
   }
+  // Le brief ne contient que des catégories reconnues. Le texte dicté reste hors de la fiche.
+  if(flags.brief){
+    const f=flags.brief;
+    const items=f.item||'demandes';
+    const batch=f.count?f.count+' '+items:'les '+items;
+    const support=f.grid||'un tableau';
+    const audience=f.audience?' pour '+f.audience:'';
+    const channel=!f.channel?'':f.channel==='par e-mail'?' par e-mail':' sur '+f.channel;
+    const cadence=f.delay?'après '+f.delay:f.instant?'à réception':f.frequency?'chaque '+f.frequency:'lors du test';
+    if(f.item&&f.item!=='factures'){
+      tasks.mistral=['Extraire les champs','Choisissez un exemple anonymisé et relevez à la main les valeurs de référence.',
+        `À partir de ce document fictif, relève les champs utiles au suivi des ${items}. Pour chaque valeur, cite la page et signale les données illisibles.`];
+    }
+    if(!flags.meeting&&!flags.offers){
+      tasks.copilot=['Organiser le suivi',`Testez le suivi des ${items} dans ${support} sur trois exemples fictifs, dont un doublon.`,
+        `Prépare dans ${support} les colonnes pour suivre ${batch}. Prévois un identifiant, une date et un statut.${f.check?' Ajoute un contrôle en cas de '+f.check+'.':' Propose une règle pour isoler les doublons.'}`];
+    }
+    if(!flags.summary&&!flags.offers&&!f.compare){
+      tasks.claude=['Classer les informations','Comparez trois exemples anonymisés et vérifiez que les cas ambigus restent à traiter.',
+        `Classe les exemples de ${items} par motif et priorité. Justifie chaque classement par un extrait et isole les cas où le contexte est insuffisant.`];
+    }
+    if(f.social){
+      tasks.chatgpt=['Écrire la publication',`Comparez deux accroches${audience}. Lisez-les sur téléphone et vérifiez les informations annoncées.`,
+        `À partir de [faits vérifiés], prépare deux variantes${audience}${channel}. Donne une accroche et une action concrète. N’ajoute ni prix ni date.`];
+      if(!f.oral)tasks.gemini[2]=`À partir du texte validé, imagine deux compositions${channel}${audience}. Décris le cadrage et propose un titre lisible sur téléphone.`;
+    }else if(!flags.cv){
+      tasks.chatgpt=['Rédiger un brouillon','Utilisez des données fictives. Vérifiez le destinataire, les faits et la prochaine action avant validation.',
+        `Rédige un brouillon${audience}${channel} à partir de [notes]${f.item?' sur les '+f.item:''}. Indique la prochaine action. Marque les informations manquantes sans les inventer.`];
+    }
+    const publishing=f.social&&(!f.multi||f.distribute||f.branch==='social'&&!f.follow);
+    const target=publishing?'la publication':f.follow?'la relance':f.item==='réservations'?'la confirmation':'la notification';
+    const stop=f.check?'Bloquer en cas de '+f.check+'.':'Vérifier le statut et les doublons.';
+    const verify=f.draft?'Garder le brouillon sans envoi.':f.review?'Attendre une validation humaine.':'Simuler sans envoi réel.';
+    const via=publishing||!f.multi?channel:'';
+    const record=publishing?'le contenu validé':f.item==='factures'?'une facture':f.item==='réservations'?'une réservation':'une demande';
+    const from=f.grid&&!publishing?' dans '+f.grid:'';
+    tasks.n8n=[publishing?'Programmer la diffusion':f.follow?'Préparer la relance':'Tester le déclenchement',
+      'Simulez un cas valide et un cas bloqué. Assurez-vous qu’une nouvelle tentative ne crée aucun doublon.',
+      `Reprendre ${record}${from} ${cadence}. ${stop} Préparer ${target}${via}. ${verify}`];
+    if(f.multi&&f.distribute&&f.follow){
+      tasks.n8n[0]='Séparer les deux circuits';
+      tasks.n8n[2]=`Tester la relance ${cadence}. ${stop} Créer un second flux pour la publication${channel}. ${verify}`;
+    }
+    if(f.capacity){
+      tasks.copilot=['Contrôler les places','Testez la dernière place, puis une demande supplémentaire. Vérifiez le total après une annulation.',
+        `Crée un tableau de réservations limité à ${f.capacity} places. Repère les doublons et calcule le nombre de places disponibles sans compter les annulations.`];
+      if(!publishing){
+        const excess=({'Liste d’attente':'Placer la demande en liste d’attente.',
+          'Clôture des inscriptions':'Fermer les inscriptions.','Alerte à l’équipe':'Alerter l’équipe.'})[f.overflow]||'Bloquer la confirmation.';
+        tasks.n8n[2]=`Vérifier la capacité ${cadence}. À ${f.capacity} places occupées, suspendre la confirmation. ${excess} ${verify}`;
+      }
+    }
+    if(f.private)for(const k of keys)tasks[k][2]='Sur des données fictives uniquement. '+tasks[k][2];
+  }
   // Le niveau influe sur le geste à faire, y compris dans le PDF et les réponses de Mica.
   if(flags.level==='start'||flags.level==='challenge'){
     const exercises={

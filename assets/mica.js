@@ -1,8 +1,9 @@
 import {lessonTitle} from './mica-lessons.js?v=conversation-1';
 import {answer,names,tools,conversationAnswer} from './mica-answers.js?v=conversation-1';
-import {createVoice,mobile} from './mica-voice.js?v=ecoute-1';
+import {createVoice,mobile} from './mica-voice.js?v=libre-1';
 
-import {brain} from './mica-intelligence.js?v=ecoute-1';
+import {isProject,converse} from './projet-libre.js?v=libre-1';
+import {brain} from './mica-intelligence.js?v=libre-1';
 const root=new URL('../',import.meta.url);
 const course=document.querySelector('.course-orb')?.dataset.tool;
 const portfolio=document.body.classList.contains('portfolio');
@@ -48,7 +49,7 @@ panel.innerHTML=`<div class="mica-shell">
     <button hidden type="button" id="mica-optional"></button>
     <form id="mica-form" autocomplete="off">
       <button type="button" id="mica-mic" aria-label="Parler à Mica" title="Parler à Mica · 48 Mo au premier usage"></button>
-      <textarea id="mica-input" autofocus rows="1" maxlength="480" aria-label="Votre question à Mica" placeholder="Posez votre question…" spellcheck="false" required></textarea>
+      <textarea id="mica-input" autofocus rows="1" maxlength="1200" aria-label="Votre question à Mica" placeholder="Posez votre question…" spellcheck="false" required></textarea>
       <button id="mica-send" type="submit" disabled aria-label="Envoyer la question">${icon('M12 20V4m-7 7 7-7 7 7')}</button>
     </form>
     <div class="mica-privacy">
@@ -262,7 +263,7 @@ function fillService(key){
   if(selected){selected.textContent=value;selected.hidden=!value;}
 }
 focusForm();
-function makeLink([label,path,key]){
+function makeLink([label,path,key],inquiry){
   const a=document.createElement('a');
   const hash=path.startsWith('#');
   const dest=new URL(hash?'index.html'+path:path,root);
@@ -275,6 +276,9 @@ function makeLink([label,path,key]){
     closePanel();
     if(!local)return;
     e.preventDefault();
+    if(path==='#projet'&&inquiry&&window.MCA?.showProject){
+      window.MCA.showProject(inquiry);return;
+    }
     if(path==='#contact')fillService(key);
     if(course)document.querySelector('.enquiry-disclosure').open=true;
     const target=document.getElementById(dest.hash.slice(1));
@@ -428,7 +432,7 @@ function addBot(response){
   if(response.example)line.append(exampleBlock(response.example));
   if(response.links.length){
     const links=document.createElement('div');links.className='mica-links';
-    for(const spec of response.links)links.append(makeLink(spec));
+    for(const spec of response.links)links.append(makeLink(spec,response.inquiry));
     line.append(links);
   }
   const chips=document.createElement('div');chips.className='mica-options';
@@ -446,8 +450,22 @@ function sizeInput(){
   send.disabled=!!pending||input.readOnly||!input.value.trim();
   play.disabled=mic.disabled=!!pending;
 }
+async function projectReply(q,signal){
+  if(!portfolio||!window.MCA?.showProject||!context.inquiry&&!isProject(q,true))return;
+  if(/^(?:merci|bonjour|quel tarif|contact|combien|vos tarifs|qui est|autre projet|quels services|voir le programme|créer mon parcours|tester le réseau)/i.test(q))return;
+  const state=await converse(context.inquiry,q,{signal,force:true});
+  if(!['free','ready'].includes(state.id))return;
+  const ready=state.id==='ready';
+  const steps=state.plan?.steps||[];
+  const result=ready?'Voici l’ordre proposé. '+steps.map(s=>s.title+' avec '+s.name).join(', ')+'.':state.question;
+  const options=ready?['Mon récapitulatif','Un exemple concret ?']:
+    [...state.options,...(steps.length?['Voir mon parcours']:[])];
+  return {text:result,generated:state.generated,adapted:true,inquiry:state,
+    links:[[ready?'Voir le parcours sur le radar':'Continuer sur le radar','#projet']],chips:options,
+    context:ready?{key:steps[0].tool,index:0,steps:steps.map(s=>s.tool),flags:state.plan.flags}:{inquiry:state}};
+}
 async function ask(raw,spoken=false,fromLink=false){
-  const q=raw.trim().slice(0,480);
+  const q=raw.trim().slice(0,1200);
   if(!q||pending)return;
   if(!spoken)interrupt();
   const turn=request;
@@ -470,7 +488,7 @@ async function ask(raw,spoken=false,fromLink=false){
   try{
     if(backup.end)response=backup;
     else if(repeat)response={...lastReply,context:lastReply.context||context,end:false};
-    else response=await intelligence.ask(q,context,controller.signal,backup,spoken);
+    else response=await projectReply(q,controller.signal)||await intelligence.ask(q,context,controller.signal,backup,spoken);
   }catch{unavailable=true;}
   clearTimeout(slow);
   if(controller.signal.aborted||turn!==request||pending!==controller)return;
@@ -482,7 +500,7 @@ async function ask(raw,spoken=false,fromLink=false){
     else sessionStorage.removeItem('mica-topic');
   }catch{}
   if(response.end)voice.stop();
-  if(panel.open&&!document.hidden&&(spoken||autoVoice))voice.speak(response.read||response.text,spoken&&!response.end);
+  if(panel.open&&!document.hidden&&(spoken||autoVoice))voice.speak(response.read||response.text,spoken&&!response.end,!!response.inquiry);
   const line=addBot(response);
   if(unavailable||response.unavailable){
     const small=document.createElement('small');

@@ -61,7 +61,7 @@ Un atelier de poterie fictif à Haguenau relie les cinq exercices. La fenêtre a
 
 ## Radar guidé par projet
 
-- Conserver les sept outils à leurs positions habituelles. En mode « Par projet », Mica occupe le centre du radar. La sélection d’un exemple ou la saisie d’une tâche révèle un parcours de une à trois étapes. La couleur, le nom et le numéro identifient chaque étape.
+- Conserver les sept outils à leurs positions habituelles. En mode « Par projet », Mica occupe le centre du radar. La sélection d’un exemple ou la saisie d’une tâche révèle un parcours d’une à sept étapes. La couleur, le nom et le numéro identifient chaque étape.
 - Le visiteur choisit une étape sur la trajectoire ou dans la liste. Une station hors du parcours ouvre sa fiche habituelle. Échap revient au choix du projet, puis à l’accueil. Le lien `#projet` ouvre directement le guide.
 - Les suggestions sont locales. Le radar, la conversation et la fiche s’appuient sur les mêmes exercices. La phrase saisie ne va ni dans l’URL, ni dans le PDF, ni dans un service distant. Les demandes de prestation mènent aux services ou au contact.
 - Le modèle 3D de Mica est chargé à la demande. En l’absence de WebGL, le portrait et les logos utilisent des tracés SVG. Les exercices restent utilisables au clavier et avec les animations interrompues.
@@ -72,8 +72,16 @@ Un atelier de poterie fictif à Haguenau relie les cinq exercices. La fenêtre a
 - En mode « Par projet », « Parler à Mica » lance une conversation. Les saisies ordinaires et les quatre exemples conservent leur accès direct à une fiche. « Affiner avec Mica » reprend la proposition.
 - Le navigateur vérifie la disponibilité de la dictée française embarquée. À défaut, le visiteur peut charger Vosk (environ 48 Mo) ou continuer par écrit. Aucune reconnaissance vocale distante. Le micro est mis en pause pendant la lecture et libéré à la fin, à l’arrêt, hors de la zone de dialogue ou quand le visiteur ouvre le panneau de Mica.
 - Les transcriptions provisoires actualisent le tracé. Seules les réponses validées font avancer les questions. Le texte en cours et les retours en arrière restent en mémoire le temps du dialogue. Seuls les choix pédagogiques sont transmis à la fiche et au panneau de Mica.
-- Les questions de `assets/entretien.js` ont leur voix et leurs repères de synchronisation dans `assets/voix/projet/`. Les extraits ont été générés localement avec la voix de Mica de `assets/mica-synth.js`. Le visiteur reçoit les courtes répliques utiles à son parcours. Toute nouvelle réplique doit avoir son extrait et ses repères.
+- Les questions de `assets/entretien.js` ont leur voix et leurs repères de synchronisation dans `assets/voix/projet/`. Les extraits ont été générés localement avec la voix de Mica de `assets/mica-synth.js`. Le visiteur reçoit les courtes répliques utiles à son parcours. Les questions composées en direct utilisent la voix française locale de l’appareil quand elle est disponible.
 - Tester avec `node --test tests/entretien.mjs tests/guide.mjs tests/labo.mjs`, puis contrôler les autorisations, l’arrêt, la reprise automatique, le parcours et sa fiche.
+
+## Projets en plusieurs étapes
+
+- Un projet peut être décrit en 1 200 caractères, à la voix ou au clavier. Mica s’appuie sur les réponses confirmées. Les formulations intermédiaires mettent uniquement le tracé à jour. Le bouton « Revenir » restaure les choix précédents.
+- Pour chaque précision utile, `assets/mica-question.js` vérifie la disponibilité d’un modèle français déjà prêt dans le navigateur ou d’une copie locale déjà installée. Les questions proposées doivent être en français, reliées à ce que le visiteur a dit et différentes des précédentes. Le guide continue sans modèle en cas d’absence, de réponse inutilisable ou d’attente excessive.
+- `assets/projet-libre.js` repère les tâches, les exclusions, la fréquence, le volume, la validation et les exceptions. Il compose aussi les questions locales. Les réponses affichées restent facultatives. Le visiteur peut préciser son projet librement et ouvrir le parcours dès qu’une première proposition existe.
+- Le passage de la conversation au radar reste en mémoire dans la page. Les variantes des exercices et la fiche utilisent des catégories connues et des quantités bornées, sans reprise de la transcription. La fiche consacre une page à chaque groupe de trois étapes.
+- Tester avec `node --test tests/*.mjs`. Contrôler aussi le passage de Mica au radar, les corrections, les voix disponibles, le retour arrière, le téléchargement et la pagination du PDF.
 
 ## Dernière mise à jour
 
@@ -84,3 +92,5 @@ Un atelier de poterie fictif à Haguenau relie les cinq exercices. La fenêtre a
 29 décembre 2026 — Ajout du radar guidé, de la fiche PDF locale et de la reprise du parcours avec Mica. Vérification dans Chrome sur ordinateur et en simulation mobile.
 
 29 décembre 2026 — Entretien vocal sur le radar. Contrôle de la dictée Vosk sur trois extraits synthétiques en français, des échanges simulés dans Chrome, des commandes d’arrêt et de la saisie de secours.
+
+29 décembre 2026 — Questions ouvertes, conservation des précisions au fil du dialogue et parcours jusqu’à sept outils. Essais de la connexion générative avec une interface simulée. La dictée et la voix françaises ont été testées séparément dans Chrome.
