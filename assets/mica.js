@@ -2,7 +2,7 @@ import {lessonTitle} from './mica-lessons.js?v=conversation-1';
 import {answer,names,tools,conversationAnswer} from './mica-answers.js?v=conversation-1';
 import {createVoice,mobile} from './mica-voice.js?v=conversation-1';
 
-import {brain} from './mica-intelligence.js?v=rebond-1';
+import {brain} from './mica-intelligence.js?v=guide-1';
 const root=new URL('../',import.meta.url);
 const course=document.querySelector('.course-orb')?.dataset.tool;
 const portfolio=document.body.classList.contains('portfolio');
@@ -58,6 +58,14 @@ panel.innerHTML=`<div class="mica-shell">
   </div>
 </div>`;
 document.body.append(entry,panel);
+const stage=portfolio&&document.querySelector('.radar-stage');
+if(stage){
+  const portrait=entry.querySelector('.mica-backup').cloneNode(true);
+  portrait.querySelector('#mica-lips').removeAttribute('id');
+  portrait.setAttribute('class','guide-portrait');
+  portrait.setAttribute('aria-hidden','true');
+  stage.append(portrait);
+}
 // Sur téléphone, Mica garde sa place dans l’en-tête, hors des zones de lecture.
 const mobileBar = portfolio && document.querySelector('.topbar .utilities');
 if(mobileBar){
@@ -227,7 +235,13 @@ function intro(){
   if(mobile&&!key&&(section==='home'||section==='formations')){
     text='Salut, moi c’est Mica ! Dis-moi ce que tu veux faire. On peut écrire un message, choisir une formation ou parler de ton projet.';
   }
-  context={key};
+  const project=section==='formations'&&window.MCA?.project;
+  if(project){
+    const {steps,index,flags,title,action}=project;
+    context={key:steps[index],steps,index,flags};
+    text='Vous êtes à l’étape « '+title+' » avec '+names[context.key]+'. '+action;
+    chips=['Un exemple concret ?','Voir le programme',...(index+1<steps.length?['Étape suivante']:[]),'Mon récapitulatif'];
+  }else context={key};
   feed.replaceChildren();
   addBot({text,links:[],chips,launch:true});feed.scrollTop=0;greeting=true;
 }

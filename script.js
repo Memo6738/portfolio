@@ -96,6 +96,7 @@
   const twoDigits = n => String(n).padStart(2, '0');
 
   const marks = window.toolOutlines;
+  let guide;
   let current = -1;
   let bearing = 0;
   let pending = 0, startX = 0, startY = 0;
@@ -126,7 +127,7 @@
 
     // Traverser rapidement une pastille en allant vers le lien ne doit pas changer la fiche.
     button.addEventListener('pointermove', e => {
-      if (e.pointerType === 'touch' || e.buttons || current === i) return;
+      if (guide?.on || e.pointerType === 'touch' || e.buttons || current === i) return;
       if (pending && Math.hypot(e.clientX-startX, e.clientY-startY) < 10) return;
       cancelHover();
       startX = e.clientX;
@@ -135,13 +136,15 @@
     });
     button.addEventListener('pointerleave', cancelHover);
     button.addEventListener('pointercancel', cancelHover);
-    button.addEventListener('focus', () => select(i));
-    button.addEventListener('click', () => select(i));
+    button.addEventListener('focus', () => {if(!guide?.on)select(i);});
+    button.addEventListener('click', () => guide?.on ? guide.pick(i) : select(i));
     button.addEventListener('keydown', e => {
       const destinations = { ArrowRight:i+1, ArrowDown:i+1, ArrowLeft:i-1, ArrowUp:i-1, Home:0, End:count-1 };
       if (!Object.hasOwn(destinations, e.key)) return;
       e.preventDefault();
-      stations[(destinations[e.key]+count)%count].button.focus({preventScroll:true});
+      const next=(destinations[e.key]+count)%count;
+      if(guide?.on)guide.focusStation(next);
+      stations[next].button.focus({preventScroll:true});
     });
     return {button, slide, name, slug, color};
   });
@@ -187,10 +190,10 @@
   const smallScreen=matchMedia('(max-width:820px)');
   smallScreen.addEventListener('change',()=>showPanel(current>=0));
   function showPanel(open) {
-    profile.inert = open && !smallScreen.matches;
-    details.inert = !open;
+    profile.inert = (open || !!guide?.on) && !smallScreen.matches;
+    details.inert = !open || !!guide?.on;
     profile.setAttribute('aria-hidden',String(profile.inert));
-    details.setAttribute('aria-hidden',String(!open));
+    details.setAttribute('aria-hidden',String(details.inert));
   }
   function home() {
     cancelHover();
@@ -211,13 +214,15 @@
   }
   stations[0].button.tabIndex=0;
   stage.dataset.selected='-1';
-  const reset = () => { home(); profile.querySelector('a').focus({preventScroll:true}); };
+  const reset = () => { guide?.close(); home(); profile.querySelector('a').focus({preventScroll:true}); };
   section.querySelector('.back-profile').onclick=reset;
-  section.addEventListener('keydown',e=>{ if(e.key==='Escape')reset(); });
-  document.querySelectorAll('a[href="#accueil"]').forEach(a=>a.addEventListener('click',home));
+  section.addEventListener('keydown',e=>{ if(e.key==='Escape'){if(guide?.on)guide.back();else reset();} });
+  document.querySelectorAll('a[href="#accueil"]').forEach(a=>a.addEventListener('click',()=>{guide?.close();home();}));
   function deepLink() {
     const key = location.hash.slice(1);
     const found = tools.findIndex(([,slug])=>slug===key);
+    if(key==='projet'){guide?.open();window.scrollTo(0,0);return;}
+    if(found>=0||['accueil','formations','radar'].includes(key))guide?.close();
     if (found >= 0) {select(found); window.scrollTo(0,0);}
     else if (key==='accueil') home();
     else if ((key==='formations'||key==='radar') && current<0) select(0);
@@ -226,7 +231,7 @@
       if(smallScreen.matches)$('services').scrollIntoView({behavior:'instant'});
     }
   }
-  document.querySelector('a[href="#formations"]').addEventListener('click',()=>select(current<0?0:current));
+  document.querySelector('a[href="#formations"]').addEventListener('click',()=>{guide?.close();select(current<0?0:current);});
   const pause = $('pause');
   pause.onclick=()=>{
     MCA.paused = !MCA.paused;
@@ -320,6 +325,10 @@
   $('year').textContent = new Date().getFullYear();
   addEventListener('hashchange',deepLink);
   deepLink();
+  import('./assets/radar-guide.js?v=guide-1').then(({connect})=>{
+    guide=connect({section,stage,stations,select,home,showPanel,cancelHover});
+    if(location.hash==='#projet')guide.open();
+  }).catch(()=>{ /* Le radar classique reste utilisable si le guide ne se charge pas. */ });
 
   $('net-fallback').innerHTML=NET_LINKS.map(([a,b])=>{
     const [x,y]=NET[a].p,[u,v]=NET[b].p;
