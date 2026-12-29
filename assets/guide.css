@@ -148,3 +148,90 @@ body.paused :is(.guide-pick,.guide-result){animation:none}
   .guide-card .guide-more :is(a,button){font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.sky-trails .thread,.guide-pick,.guide-result,.route-signal{animation:none}}
+
+/* Entretien avec Mica. Le micro et la saisie partagent le même parcours. */
+.guide-audio{display:flex;align-items:center;margin-top:16px;gap:12px}
+.guide-card .guide-mic{color:#d5fff3;position:relative;min-width:0;gap:12px;border:1px solid #78f3da60;
+  background:linear-gradient(112deg,#12383e,#0b2231 78%);border-radius:16px;padding:9px 18px 9px 10px;
+  min-height:58px;font-weight:550;font-size:16px;flex:auto;justify-content:flex-start;transition:border-color .25s,box-shadow .25s}
+.mic-lens{background:var(--mint);color:#082129;flex:none;width:38px;height:38px;display:grid;place-items:center;
+  border-radius:50%;box-shadow:0 0 22px #73ffdc29}
+.guide-mic .mic-lens svg{width:21px;height:21px;stroke-width:1.9}
+.mic-wave{margin-left:auto;display:flex;justify-content:flex-end;align-items:center;gap:4px;overflow:hidden;height:34px;
+  color:#83fddf;mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 85%,transparent)}
+.mic-wave i{display:block;flex:none;height:var(--height);border-radius:8px;width:2px;background:currentColor;opacity:.72}
+.guide-card .guide-mic:hover,.guide-card[data-voice=listening] .guide-mic{border-color:var(--mint);box-shadow:0 0 26px #87ffe71e}
+.guide-mic:disabled{opacity:.83;cursor:progress}
+[data-voice=listening] .mic-wave i,[data-voice=speaking] .mic-wave i{opacity:1}
+[data-voice=speaking] .mic-lens{color:#15213b;background:#b9c9ff}
+[data-voice=speaking] .mic-wave{color:#b9c9ff}
+.guide-stop span{width:10px;height:10px;border-radius:2px;background:#ffaca7}
+.guide-card .guide-stop{color:#ffd4d0;min-width:78px}
+.guide-signal{font-size:14px;line-height:1.5;color:#c1d9e8;margin:10px 0 0}
+.guide-card .guide-pack,.guide-card .guide-refine,.guide-card .guide-done{color:var(--mint);text-decoration:underline;text-underline-offset:4px}
+.guide-card .guide-pack{text-align:left}
+.guide-card .guide-form{margin-top:11px}
+.guide-card .guide-intro{margin:13px 0 14px;font-size:16px;line-height:1.44}
+.guide-card .guide-examples{margin-top:12px}
+.guide-card .guide-examples button{min-height:clamp(44px,5.45svh,56px)}
+.guide-local{margin-top:14px}
+.guide-options,.guide-shortcuts{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.guide-options{margin:9px 0 0}
+.guide-options:has(.guide-level:empty){display:none}
+.guide-card:not(:has(.guide-result:not([hidden]))) .guide-refine{display:none}
+.guide-level{font-weight:550;color:var(--ink-step);font-size:15px}
+.guide-card .guide-refine{font-size:14px;color:#c2dfe8}
+.guide-head:has(.guide-host[hidden]){margin-bottom:3px;display:flex;align-items:center}
+@media(min-width:821px){
+  .guide-card .guide-head{justify-content:space-between}
+  .guide-result .guide-progress{margin-bottom:10px}
+}
+.guide-card[data-interview] .guide-pick h2{font-size:clamp(30px,min(3.2vw,5.6svh),53px);letter-spacing:-.043em;line-height:1.1;text-wrap:pretty}
+.guide-card[data-interview=goal] .guide-pick h2{font-size:clamp(36px,4.4vw,70px)}
+.guide-heard{margin-top:13px;color:#aac6d8;font-size:15px;line-height:1.5;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.guide-dialog{margin-top:12px}
+.guide-replies{display:flex;flex-wrap:wrap;gap:8px}
+.guide-replies button{color:#d6eeff;padding:9px 16px;border:1px solid #9edbff4a;background:#0b2233a8;border-radius:28px;transition:background .22s}
+.guide-replies button:hover{border-color:var(--mint);background:#143444}
+.guide-shortcuts{margin-top:10px}
+.guide-card .guide-prev{color:#b4cfdf}
+.guide-card .guide-done{margin-left:auto}
+@media(min-width:821px) and (max-height:760px){
+  .guide-pick h2{font-size:clamp(39px,4vw,52px)}
+  .guide-card .guide-intro{margin:9px 0 8px;font-size:15px}
+  .guide-card .guide-examples{margin-top:6px}
+  .guide-card .guide-audio{margin-top:10px}
+  .guide-local{margin-top:9px}
+}
+@media(max-width:820px){
+  .guide-card .guide-audio{margin-top:12px;gap:9px}
+  .guide-card .guide-mic{padding:7px 12px 7px 8px;gap:9px;font-size:15px;min-height:52px}
+  .mic-wave{gap:3px}
+  .mic-lens{height:36px;width:36px}
+  .mic-label{white-space:nowrap}
+  .guide-card .guide-stop{font-size:13px;gap:6px;min-width:68px}
+  .guide-card[data-interview] .guide-pick h2{font-size:clamp(23px,6vw,32px);line-height:1.15}
+  .guide-heard{margin-top:8px;font-size:14px}
+  .guide-signal{font-size:13px}
+  .guide-card .guide-form{margin-top:8px}
+  .guide-card .guide-examples{margin-top:8px}
+  .guide-dialog{margin-top:10px}
+  .guide-card .guide-replies button{font-size:13px;padding:8px 12px}
+  .guide-head:has(.guide-host[hidden]){width:min(100%,480px);justify-content:space-between}
+  .guide-card .guide-options{margin:0 0 3px}
+  .guide-card .guide-level,.guide-card .guide-refine{font-size:13px}
+}
+@media(max-width:370px){.guide-card .guide-mic{font-size:14px}.guide-card .guide-replies{gap:6px}.guide-card .guide-form input::placeholder{font-size:13px}}
+
+.guide-pick:has(.guide-pack:not([hidden])) .guide-audio{display:none}
+.guide-pick:has(.guide-pack:not([hidden])) .guide-pack{margin:12px 0 3px;padding:11px 15px;background:#133e43;border:1px solid #78f3da60;border-radius:12px;text-decoration:none}
+@media(max-width:820px){
+  #formations[data-guide]:has([data-interview]) .radar-stage{width:min(90%,max(256px,32svh),330px)}
+  .guide-card[data-interview] .guide-pick h2{font-size:clamp(21px,5.7vw,32px)}
+  .guide-card[data-interview] .guide-mic{overflow:hidden}
+}
+
+.mic-label{white-space:nowrap;flex:none}
+.mic-wave{min-width:0}
+#project-guide input:focus-visible{outline:none}
+@media(min-width:821px) and (max-width:1070px){.guide-card .guide-mic{gap:8px;font-size:14px;padding-right:10px}}

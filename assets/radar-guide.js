@@ -1,8 +1,11 @@
-import {radarPlan} from './mica-pathway.js?v=guide-1';
+import {radarPlan} from './mica-pathway.js?v=ecoute-1';
+import {answer,choices,refine,lines} from './entretien.js?v=ecoute-1';
+import {createVoice} from './mica-voice.js?v=ecoute-1';
 import {downloadPlan} from './fiche-projet.js?v=guide-1';
 
 const previous='M20 12H4m7-7-7 7 7 7',arrow='M4 12h16m-7-7 7 7-7 7';
 const paths={
+  volume:'M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19',
   previous,arrow,send:'M12 20V4m-7 7 7-7 7 7',
   download:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
   copy:'M9 8h11v13H9zM15 8V3H4v13h5',check:'m4 12 5 5L20 6',
@@ -23,21 +26,41 @@ const examples=[
 const shell=`
   <div class="guide-head">
     <button class="guide-restart" type="button" hidden>${icon('previous')} Autre projet</button>
+    <button type="button" class="guide-refine">Affiner avec Mica</button>
     <p class="guide-host">${icon('mica')} Mica <span>Guide des formations</span></p>
   </div>
   <div class="guide-pick">
     <h2 tabindex="-1">Quel est votre <em>projet ?</em></h2>
-    <p class="guide-intro">Choisissez un exemple ou décrivez une tâche. Je vous montre quels outils utiliser et dans quel ordre.</p>
+    <p class="guide-intro">Décrivez votre projet au micro pour que je vous guide, ou écrivez-le pour obtenir une première proposition.</p>
+    <p class="guide-heard" hidden></p>
+    <div class="guide-audio">
+      <button class="guide-mic" type="button" aria-describedby="mic-info">
+        <span class="mic-lens">${icon('talk')}</span>
+        <span class="mic-label">Parler à Mica</span>
+        <span class="mic-wave" aria-hidden="true">${Array.from({length:29},(_,i)=>`<i style="--height:${[6,10,14,9,15,20,13,8,11,17,23,16,24,29,18,24,16,12,17,24,18,14,8,11,17,10,13,9,6][i]}px"></i>`).join('')}</span>
+      </button>
+      <button class="guide-stop" type="button" hidden><span aria-hidden="true"></span> Arrêter</button>
+    </div>
+    <p class="guide-signal" role="status" id="mic-info"></p>
+    <button class="guide-pack" type="button" hidden>Charger la dictée française (48 Mo)</button>
     <form class="guide-form" autocomplete="off">
       <label class="spoken" for="goal">Votre projet en une phrase</label>
       <input id="goal" type="text" placeholder="Ex. Trier mes factures dans Excel" autocomplete="off" maxlength="200" enterkeyhint="go" required>
       <button type="submit" aria-label="Trouver les étapes de mon projet">${icon('send')}</button>
     </form>
     <div class="guide-response" role="status" hidden></div>
+    <div class="guide-dialog" hidden>
+      <div class="guide-replies"></div>
+      <div class="guide-shortcuts">
+        <button class="guide-prev" type="button">${icon('previous')} Revenir</button>
+        <button class="guide-done" type="button">Voir le parcours ${icon('arrow')}</button>
+      </div>
+    </div>
     <div class="guide-examples">${examples.map(([key,title],i)=>`<button type="button" data-example="${i}">${icon(key)}<span>${title}</span>${icon('arrow')}</button>`).join('')}</div>
-    <p class="guide-local">Mica repère les mots-clés sur votre appareil.</p>
+    <p class="guide-local">Dictée locale. Le micro reprend après chaque question.</p>
   </div>
   <div class="guide-result" hidden>
+    <div class="guide-options"><span class="guide-level"></span></div>
     <div class="guide-progress" role="group" aria-label="Étapes du projet"></div>
     <div class="guide-step" aria-live="polite">
       <h2 tabindex="-1"></h2>
@@ -98,7 +121,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
   });
   const help=section.querySelector('.radar-help');
   const byTool=help.querySelector('#mode-tools'),byProject=help.querySelector('#mode-project');
-  const lines=stage.querySelector('.route-lines');
+  const traces=stage.querySelector('.route-lines');
   const normalLabel=stage.getAttribute('aria-description');
   let active=false,plan=null,cursor=0,revision=0;
   let route=[];
@@ -123,11 +146,206 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
       else button.dataset.rank=String(step+1);
       button.setAttribute('aria-label',step===-1?'Découvrir la formation '+name:'Étape '+(step+1)+' avec '+name);
     });
-    lines.innerHTML=trace(route,stations.length);
+    traces.innerHTML=trace(route,stations.length);
   }
+  // Le même formulaire sert à la dictée, aux choix et aux corrections au clavier.
+  const title=$('.guide-pick h2'),original=title.innerHTML,placeholder=input.placeholder;
+  const mic=$('.guide-mic'),stop=$('.guide-stop'),pack=$('.guide-pack'),signal=$('.guide-signal');
+  const heard=$('.guide-heard'),replies=$('.guide-replies'),done=$('.guide-done');
+  const bars=[...mic.querySelectorAll('i')];
+  let dialog=null,historyStack=[],listeningState='idle',raf=0,turnText='',spoken=false;
+  const voice=createVoice({
+    guided:true,change:status,
+    optional(kind,activate){
+      if(kind!=='mic'||!dialog)return;
+      pack.hidden=false;pack.onclick=()=>{input.blur();activate();};
+      signal.textContent='La dictée locale n’est pas disponible ici. Continuez par écrit ou chargez le module français.';signal.hidden=false;
+    },
+    partial(text){
+      if(!dialog)return;
+      input.value=text.slice(0,200);input.scrollLeft=input.scrollWidth;
+      preview(text);
+    },
+    submit(text){if(dialog)respond(text);}
+  });
+  const halted=()=>document.hidden||window.MCA.paused||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function pulse(){
+    raf=0;
+    if(!active||!dialog||!['speaking','listening'].includes(listeningState))return;
+    if(!halted()){
+      const pose=voice.pose();
+      window.MCA.guidePose=pose;
+      const level=pose.level||0,t=performance.now()/160;
+      bars.forEach((bar,i)=>bar.style.transform='scaleY('+(.16+Math.min(1,level*2)*(.54+.5*Math.sin(i*1.35+t)**2))+')');
+    }else window.MCA.guidePose=null;
+    raf=requestAnimationFrame(pulse);
+  }
+  function status(state,note){
+    listeningState=state;
+    pack.hidden=true;
+    pack.onclick=null;
+    const ongoing=state!=='idle';
+    card.dataset.voice=state;
+    $('.mic-lens').innerHTML=icon(voice.playing()?'volume':'talk');
+    stop.hidden=!ongoing;
+    mic.disabled=ongoing&&!['listening','speaking','loading'].includes(state);
+    $('.mic-label').textContent=({
+      engine:'Préparation…',permission:'Autoriser le micro',listening:'Je vous écoute',final:'Transcription…',
+      waiting:'Un instant…',loading:'Préparation…',speaking:'Mica vous parle',returning:'À vous…'
+    })[state]||(dialog?'Reprendre le micro':'Parler à Mica');
+    const label=state==='listening'?'Terminer ma réponse':voice.playing()?'Passer la question et répondre':$('.mic-label').textContent;
+    mic.setAttribute('aria-label',label);
+    mic.title=label;
+    signal.textContent=note||({
+      engine:'Chargement de la dictée locale…',permission:'Autorisez le micro dans votre navigateur.',
+      listening:'Parlez, puis marquez une pause. Dites « stop » pour couper le micro.',
+      speaking:voice.conversation()?'Le micro reprendra après la question.':'Micro coupé.',loading:'Le micro est en pause.',
+      idle:dialog?'Micro coupé. Vous pouvez écrire ou choisir une réponse.':''
+    })[state]||'';
+    signal.hidden=!signal.textContent;
+    $('.guide-refine').textContent=!dialog&&voice.playing()?'Couper la voix':'Affiner avec Mica';
+    cancelAnimationFrame(raf);
+    window.MCA.guidePose=null;
+    bars.forEach(el=>el.style.removeProperty('transform'));
+    pulse();
+  }
+  function stopMic(note=''){
+    spoken=false;
+    voice.stop(note);
+  }
+  function resetDialog(){
+    dialog=null;historyStack=[];turnText='';
+    stopMic();
+    delete card.dataset.interview;
+    input.placeholder=placeholder;
+    input.value='';heard.hidden=true;heard.textContent='';
+    title.innerHTML=original;
+    $('.guide-dialog').hidden=true;
+    $('.guide-examples').hidden=false;
+    $('.guide-local').hidden=false;
+    $('.guide-intro').hidden=false;
+    replies.replaceChildren();
+  }
+  function light(suggestion){
+    const indices=suggestion?.steps.map(s=>stations.findIndex(item=>item.slug===s.tool))||[];
+    if(route.join()!==indices.join())highlight(indices);
+  }
+  function preview(text){
+    const guess=text.trim()?answer(dialog,text):null;
+    light(guess?.plan||dialog.plan);
+  }
+  function showQuestion(){
+    card.dataset.interview=dialog.id;
+    input.value='';info.hidden=true;
+    input.placeholder=dialog.id==='goal'?'Ou écrivez votre projet ici':'Ou écrivez votre réponse';
+    title.setAttribute('aria-live','polite');
+    title.textContent=dialog.id==='goal'?'Quel est votre projet ?':lines[dialog.id];
+    heard.textContent=turnText?'Vous  •  '+turnText:'';
+    heard.hidden=!turnText;
+    $('.guide-host').hidden=true;$('.guide-restart').hidden=false;
+    $('.guide-dialog').hidden=false;
+    $('.guide-examples').hidden=$('.guide-local').hidden=$('.guide-intro').hidden=true;
+    done.hidden=!dialog.plan;
+    $('.guide-prev').hidden=!historyStack.length;
+    replies.replaceChildren();
+    for(const choice of choices[dialog.id]||[]){
+      const button=document.createElement('button');
+      button.type='button';button.textContent=choice;
+      button.onclick=()=>respond(choice);
+      replies.append(button);
+    }
+    light(dialog.plan);
+    if(matchMedia('(max-width:820px)').matches)requestAnimationFrame(()=>{
+      if(!dialog||document.activeElement===input)return;
+      const bottom=$('.guide-form').getBoundingClientRect().bottom+12-innerHeight;
+      if(bottom>0)window.scrollBy({top:bottom,behavior:halted()?'instant':'auto'});
+    });
+    if(dialog.retry){
+      info.textContent=lines.retry;
+      info.hidden=false;
+    }
+  }
+  function begin(next){
+    const start=input.value;
+    if(plan)choose();
+    dialog=next||{id:'goal'};
+    showQuestion();status('idle');
+    if(start&&dialog.id==='goal'){input.value=start;preview(start);}
+  }
+  function respond(raw){
+    const text=raw.trim();
+    if(!dialog||!text)return;
+    const next=answer(dialog,text);
+    const read=spoken&&voice.conversation()&&!['permission','engine'].includes(listeningState);
+    if(spoken&&!read)stopMic();
+    if(next.id==='stop'){
+      input.value='';stopMic('Micro coupé. Vous pouvez continuer par écrit.');light(dialog.plan);return;
+    }
+    if(next.id==='ready'||next.id==='service'){
+      resetDialog();
+      if(next.plan)launch('',next.plan);
+      else{
+        choose();launch('',next.target);
+        info.querySelector('a')?.focus({preventScroll:true});
+      }
+      if(read)voice.speak(lines[next.id]);
+      return;
+    }
+    if(next.id==='goal'){
+      historyStack=[];turnText='';
+    }else if(!next.retry){
+      historyStack.push({dialog,turnText});
+      if(historyStack.length>5)historyStack.shift();
+      turnText=text;
+    }
+    const repeated=dialog.retry&&next.retry;
+    dialog=next;
+    showQuestion();
+    if(read&&!repeated&&dialog.id!=='goal')voice.speak(lines[dialog.retry?'retry':dialog.id],true);
+    else if(repeated)stopMic('Micro en pause. Choisissez une réponse ou reprenez la dictée.');
+    else if(read){voice.stop();voice.listen();}
+    else if(!pack.hidden)signal.textContent='Vous pouvez continuer par écrit.';
+    if(!read&&document.activeElement!==input)title.focus({preventScroll:true});
+  }
+  mic.onclick=()=>{
+    if(listeningState==='listening'){voice.finish();return;}
+    if(voice.playing()&&voice.conversation()){voice.skip();return;}
+    if(!dialog)begin();
+    input.blur();spoken=true;voice.listen();
+  };
+  stop.onclick=()=>{stopMic();light(dialog?.plan);mic.focus({preventScroll:true});};
+  done.onclick=()=>respond('Voir mon parcours');
+  $('.guide-prev').onclick=()=>{
+    const previous=historyStack.pop();
+    if(!previous)return;
+    stopMic();dialog=previous.dialog;turnText=previous.turnText;showQuestion();
+    title.focus({preventScroll:true});
+  };
+  $('.guide-refine').onclick=()=>{
+    if(voice.playing()){stopMic();return;}
+    begin(refine(plan));title.focus({preventScroll:true});
+    if(scrollY>0)window.scrollTo({top:0,behavior:'instant'});
+  };
+  function suspend(){
+    if(voice.conversation()||voice.playing()||!pack.hidden)stopMic();
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
+  window.addEventListener('pagehide',()=>{spoken=false;voice.dispose();});
+  window.addEventListener('mica:open',suspend);
+  document.addEventListener('click',e=>{
+    if(e.target.closest('[data-lab],.topbar a,.topbar button,.guide-course,.guide-forward,.guide-lab,.guide-download'))suspend();
+  },true);
+  // Le haut de la section suivante peut laisser une bande du radar sous la navigation.
+  new IntersectionObserver(([view])=>{
+    if(!view.isIntersecting&&voice.conversation())suspend();
+  },{rootMargin:'-66px 0px 0px'}).observe($('.guide-pick'));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!section.contains(e.target))suspend();
+  });
+  status('idle');
   function close(){
     if(!active)return;
-    mode(false);
+    resetDialog();mode(false);
     input.value='';
     ++revision;
     plan=null;window.MCA.project=null;
@@ -137,6 +355,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     if(location.hash==='#projet')history.replaceState(null,'',location.pathname+location.search);
   }
   function choose(){
+    resetDialog();
     plan=null;window.MCA.project=null;
     stage.dataset.pilot='true';
     highlight();home();showPanel(false);focusStation(0);
@@ -151,7 +370,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     if(scrollY>0)window.scrollTo({top:0,behavior:'instant'});
   }
   function back(){
-    if(plan){
+    if(plan||dialog){
       choose();window.scrollTo({top:0,behavior:'instant'});$('.guide-pick h2').focus({preventScroll:true});
     }else{
       close();byTool.focus({preventScroll:true});
@@ -182,6 +401,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     $('.guide-tip p').textContent=step.prompt;
     $('.guide-copy').innerHTML=copyLabel(step);
     $('.guide-alert').textContent='';
+    $('.guide-level').textContent=({start:'Premier essai guidé',challenge:'Défi avancé'})[plan.flags.level]||'';
     const end=cursor===route.length-1;
     const forward=$('.guide-forward'),lab=$('.guide-lab');
     forward.innerHTML=end?'Passer au labo'+icon('arrow'):'Étape suivante'+icon('arrow');
@@ -194,8 +414,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     if(focus)$('.guide-result h2').focus({preventScroll:true});
     requestAnimationFrame(()=>{if(active&&plan)frameStep();});
   }
-  function launch(text){
-    const suggestion=radarPlan(text);
+  function launch(text,suggestion=radarPlan(text)){
     if(!suggestion?.steps){
       info.hidden=false;
       info.replaceChildren();
@@ -226,14 +445,19 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
   }
   function pick(i){
     const j=route.indexOf(i);
-    if(j>=0){display(j,false);return;}
+    if(dialog&&j>=0){
+      const selected=(input.value&&answer(dialog,input.value).plan)||dialog.plan;
+      if(selected){resetDialog();launch('',selected);if(j<selected.steps.length)display(j,true);return;}
+    }
+    if(j>=0&&plan){display(j,false);return;}
     // Une station hors du trajet ouvre la fiche habituelle.
     close();select(i);
   }
   byTool.onclick=()=>{if(active)close();else home();};
-  byProject.onclick=()=>{if(!active)open();else if(plan)choose();$('.guide-pick h2').focus({preventScroll:true});};
-  $('.guide-form').onsubmit=e=>{e.preventDefault();launch(input.value);};
-  input.oninput=()=>{info.hidden=true;};
+  byProject.onclick=()=>{if(!active)open();else if(plan||dialog)choose();$('.guide-pick h2').focus({preventScroll:true});};
+  $('.guide-form').onsubmit=e=>{e.preventDefault();if(dialog)respond(input.value);else launch(input.value);};
+  input.oninput=()=>{info.hidden=true;if(dialog){stopMic();preview(input.value);}};
+  input.addEventListener('focus',()=>{if(dialog&&voice.conversation())stopMic();});
   $('.guide-examples').onclick=e=>{
     const button=e.target.closest('[data-example]');
     if(button)launch(examples[Number(button.dataset.example)][1]);

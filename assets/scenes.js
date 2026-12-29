@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {makeRadar,makeCourseLogo} from './radar-3d.js?v=guide-1';
+import {makeRadar,makeCourseLogo} from './radar-3d.js?v=ecoute-1';
 
 // Chaque section ne dessine que son propre cadre et s’arrête en dehors de l’écran.
 const preference=matchMedia('(prefers-reduced-motion: reduce)');

@@ -325,10 +325,10 @@
   $('year').textContent = new Date().getFullYear();
   addEventListener('hashchange',deepLink);
   deepLink();
-  import('./assets/radar-guide.js?v=guide-1').then(({connect})=>{
+  import('./assets/radar-guide.js?v=ecoute-1').then(({connect})=>{
     guide=connect({section,stage,stations,select,home,showPanel,cancelHover});
     if(location.hash==='#projet')guide.open();
-  }).catch(()=>{ /* Le radar classique reste utilisable si le guide ne se charge pas. */ });
+  }).catch(error=>{console.warn('Guide par projet indisponible',error);});
 
   $('net-fallback').innerHTML=NET_LINKS.map(([a,b])=>{
     const [x,y]=NET[a].p,[u,v]=NET[b].p;

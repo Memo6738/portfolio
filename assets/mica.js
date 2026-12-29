@@ -1,8 +1,8 @@
 import {lessonTitle} from './mica-lessons.js?v=conversation-1';
 import {answer,names,tools,conversationAnswer} from './mica-answers.js?v=conversation-1';
-import {createVoice,mobile} from './mica-voice.js?v=conversation-1';
+import {createVoice,mobile} from './mica-voice.js?v=ecoute-1';
 
-import {brain} from './mica-intelligence.js?v=guide-1';
+import {brain} from './mica-intelligence.js?v=ecoute-1';
 const root=new URL('../',import.meta.url);
 const course=document.querySelector('.course-orb')?.dataset.tool;
 const portfolio=document.body.classList.contains('portfolio');
@@ -519,6 +519,7 @@ function fitWindow(){
 }
 function openPanel(){
   if(panel.open)return;
+  window.dispatchEvent(new Event('mica:open'));
   own('portrait').append(face);
   if(greeting)panel.classList.add('mica-welcome');
   panel.showModal();intelligence.discover();
