@@ -1,3 +1,4 @@
+import {prepareFast} from './mica-rapide.js?v=direct-1';
 import {preference,configure,frenchVoices,voiceKey,speeds} from './mica-parole.js?v=timbre-1';
 import {hasPack,installPack,forgetPack,packSize} from './mica-pack.js?v=timbre-1';
 
@@ -9,8 +10,12 @@ const settings=`
     <button type="button" class="tone-close" aria-label="Fermer les réglages">×</button></header>
   <div class="tone-block">
     <div class="tone-modes" role="group" aria-label="Moteur de lecture">
-      <button type="button" data-tone="device">Cet appareil</button>
-      <button type="button" data-tone="neural">Mica HD</button>
+      <button type="button" data-tone="auto">HD rapide</button>
+      <button type="button" data-tone="device">Appareil</button>
+      <button type="button" data-tone="neural">HD complète</button>
+    </div>
+    <div class="tone-fast">
+      <p>La page charge 4,1 Mo de phrases en HD. Pour une réponse inédite, Mica utilise la voix française de l’appareil si elle est disponible.</p>
     </div>
     <div class="tone-device">
       <label for="tone-voice">Voix française</label>
@@ -18,7 +23,7 @@ const settings=`
       <p class="tone-detail"></p>
     </div>
     <div class="tone-neural" hidden>
-      <p>Une voix neuronale française, calculée ici. Sur certains téléphones, il faut patienter avant chaque phrase.</p>
+      <p>Même voix pour les réponses inédites. La synthèse sur cet appareil peut être lente.</p>
       <button type="button" class="tone-preview">Écouter avant de charger</button>
       <p class="tone-size">Environ ${packSize} Mo à charger une fois et à garder dans ce navigateur.</p>
       <progress hidden max="100" value="0" aria-label="Chargement de Mica HD"></progress>
@@ -71,18 +76,19 @@ export function chooseVoice(voice,mode){
     try{await demo.play();}catch{demo.onerror?.();}
   };
   const system=globalThis.speechSynthesis;
-  let neural=(mode||preference().mode)==='neural',installed=false,checked=false,busy=null;
+  let selected=mode||preference().mode,installed=false,checked=false,busy=null;
   function refresh(){
-    const settings=preference();
+    const settings=preference(),neural=selected==='neural';
     for(const button of panel.querySelectorAll('[data-tone]')){
-      button.setAttribute('aria-pressed',String((button.dataset.tone==='neural')===neural));
+      button.setAttribute('aria-pressed',String(button.dataset.tone===selected));
       button.disabled=!!busy;
     }
     for(const button of panel.querySelectorAll('[data-speed]')){
       button.setAttribute('aria-pressed',String(button.dataset.speed===settings.speed));
       button.disabled=!!busy;
     }
-    el('.tone-device').hidden=neural;
+    el('.tone-fast').hidden=selected!=='auto';
+    el('.tone-device').hidden=selected!=='device';
     el('.tone-neural').hidden=!neural;
     el('.tone-size').hidden=installed;
     remove.hidden=!installed;
@@ -90,7 +96,7 @@ export function chooseVoice(voice,mode){
     bar.hidden=!busy;
     const available=!!(globalThis.caches&&globalThis.Worker&&globalThis.WebAssembly&&globalThis.TransformStream);
     if(neural&&!available)info.textContent='Ce navigateur ne permet pas de garder Mica HD. Utilisez la voix de l’appareil.';
-    sample.disabled=neural?(!checked||!available):!select.options.length;
+    sample.disabled=neural?(!checked||!available):selected==='device'&&!select.options.length;
     sample.textContent=busy?'Annuler le chargement':voice.playing()?'Arrêter l’extrait':neural&&!installed?'Charger Mica HD · '+packSize+' Mo':'Écouter un extrait';
   }
   function voices(){
@@ -102,9 +108,9 @@ export function chooseVoice(voice,mode){
       if(options.length>1)select.add(new Option('Automatique · '+options[0].name,''));
       for(const v of options)select.add(new Option(v.name+' · '+v.lang,voiceKey(v)));
       if(options.some(v=>voiceKey(v)===preference().voice))select.value=preference().voice;
-      label.textContent='Lecture locale avec les voix déjà disponibles, sans téléchargement.';
+      label.textContent='Lecture avec une voix française déjà présente sur cet appareil.';
     }else{
-      label.textContent='Aucune voix française locale détectée. Mica HD est disponible en option.';
+      label.textContent='Aucune voix française locale détectée. Les phrases courantes restent disponibles en HD rapide.';
     }
     refresh();
   }
@@ -118,16 +124,17 @@ export function chooseVoice(voice,mode){
   select.onchange=()=>save({mode:'device',voice:select.value});
   for(const button of panel.querySelectorAll('[data-tone]')){
     button.onclick=()=>{
-      neural=button.dataset.tone==='neural';
-      if(!neural||installed){
-        save({mode:button.dataset.tone});
-        if(!neural)voice.releaseVoice();
+      selected=button.dataset.tone;
+      if(selected!=='neural'||installed){
+        save({mode:selected});
+        if(selected!=='neural')voice.releaseVoice();
+        if(selected==='auto')prepareFast();
       }
       else{voice.stop();info.textContent='';refresh();}
     };
   }
   for(const button of panel.querySelectorAll('[data-speed]')){
-    button.onclick=()=>save({speed:button.dataset.speed,mode:neural&&installed?'neural':'device'});
+    button.onclick=()=>save({speed:button.dataset.speed});
   }
   voice.watch((state,note)=>{
     if(!panel.open)return;
@@ -150,7 +157,7 @@ export function chooseVoice(voice,mode){
     endSample();
     if(busy){busy.abort();return;}
     if(voice.playing()){voice.stop();return;}
-    if(neural&&!installed){
+    if(selected==='neural'&&!installed){
       const owner=busy=new AbortController();
       bar.value=0;
       let last=-1;
@@ -170,15 +177,15 @@ export function chooseVoice(voice,mode){
       }finally{busy=null;refresh();}
       return;
     }
-    save({mode:neural?'neural':'device'});
-    voice.speak(demo,false,true);
+    save({mode:selected});
+    voice.speak(demo);
   };
   remove.onclick=async()=>{
-    save({mode:'device'});
-    voice.releaseVoice();
+    save({mode:'auto'});
+    voice.releaseVoice();prepareFast();
     try{
       await forgetPack();
-      installed=false;neural=false;
+      installed=false;selected='auto';
       info.textContent='La voix Mica HD a été retirée du navigateur.';
     }catch{info.textContent='Suppression impossible. Vérifiez le stockage du navigateur.';}
     refresh();
@@ -188,8 +195,8 @@ export function chooseVoice(voice,mode){
   hasPack().then(ready=>{
     if(!panel.open)return;
     installed=ready;checked=true;
-    if(!ready&&preference().mode==='neural')configure({mode:'device'});
-    if(neural&&installed)configure({mode:'neural'});
+    if(!ready&&preference().mode==='neural'){configure({mode:'auto'});selected='auto';prepareFast();}
+    if(selected==='neural'&&installed)configure({mode:'neural'});
     refresh();
   });
 }

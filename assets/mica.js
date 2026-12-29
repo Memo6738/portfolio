@@ -1,9 +1,9 @@
-import {chooseVoice,voiceButton} from './mica-timbre.js?v=timbre-1';
+import {chooseVoice,voiceButton} from './mica-timbre.js?v=direct-1';
 import {projectPlan} from './mica-pathway.js?v=ecoute-2';
 import {asSpeech} from './mica-rebond.js?v=ecoute-2';
 import {lessonTitle} from './mica-lessons.js?v=conversation-1';
 import {answer,names,tools,conversationAnswer,normalize} from './mica-answers.js?v=conversation-1';
-import {createVoice,mobile} from './mica-voice.js?v=timbre-1';
+import {createVoice,mobile} from './mica-voice.js?v=direct-1';
 
 import {isProject,converse,resumeBrief} from './projet-libre.js?v=ecoute-2';
 import {brain} from './mica-intelligence.js?v=ecoute-2';
@@ -135,7 +135,7 @@ function updateVoice(state,info){
   panel.classList.toggle('mica-record',capture);
   panel.classList.toggle('mica-vocal',talking||capture||reading||autoVoice);
   own('status').textContent=statuses[state];
-  note.textContent=info||({loading:'Préparation de la voix locale…',engine:mobile?'Chargement de la dictée locale (48 Mo)…':intelligence.active()?'Premier usage · micro 48 Mo et voix de l’IA 110 Mo':'Reconnaissance locale · 48 Mo au premier usage',permission:'Autorisez le micro dans votre navigateur.',
+  note.textContent=info||({loading:'Préparation de la voix locale…',engine:mobile?'Chargement de la dictée locale (48 Mo)…':'Reconnaissance locale · 48 Mo au premier usage',permission:'Autorisez le micro dans votre navigateur.',
     listening:'Dites « au revoir » pour terminer la conversation.'})[state]||(talking?'Micro en pause. L’écoute reprend après ma réponse.':'');
   play.innerHTML=reading?stopIcon+' Arrêter':icon('M7 4l12 8-12 8z')+' Écouter';
   play.title=reading?'Arrêter la lecture':'Écouter la dernière réponse';
@@ -159,7 +159,7 @@ const voice=createVoice({
     option.onclick=activate;
     option.hidden=false;
   },
-  retry:()=>chooseVoice(voice,'neural'),
+  retry:()=>chooseVoice(voice),
   change:updateVoice,
   partial:text=>{input.value=text;sizeInput();input.scrollTop=input.scrollHeight;},
   submit:text=>{
@@ -179,10 +179,10 @@ sound.onclick=()=>{
   toggleAuto(!autoVoice);
   if(autoVoice){
     try{voice.prepare();}catch{}
-    if(!pending)voice.speak(lastAnswer);
+    if(!pending)voice.speak(lastAnswer,false,lastReply?.inquiry);
   }else interrupt();
 };
-play.onclick=()=>voice.playing()?interrupt():voice.speak(lastAnswer);
+play.onclick=()=>voice.playing()?interrupt():voice.speak(lastAnswer,false,lastReply?.inquiry);
 mic.onclick=()=>{
   if(voiceState==='listening'){voice.finish();return;}
   if(voice.conversation()){
@@ -517,7 +517,7 @@ async function ask(raw,spoken=false,fromLink=false){
     else sessionStorage.removeItem('mica-topic');
   }catch{}
   if(response.end)voice.stop();
-  if(panel.open&&!document.hidden&&(spoken||autoVoice))voice.speak(response.read||response.text,spoken&&!response.end,!!response.inquiry);
+  if(panel.open&&!document.hidden&&(spoken||autoVoice))voice.speak(response.read||response.text,spoken&&!response.end,response.inquiry);
   const line=addBot(response);
   if(unavailable||response.unavailable){
     const small=document.createElement('small');

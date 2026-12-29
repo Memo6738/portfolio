@@ -426,3 +426,10 @@ html:has(#mica-panel[open]){overflow:hidden}
 }
 #mica-timbre .tone-preview:hover{background:#15444a}
 #mica-timbre .tone-preview[hidden]{display:none}
+
+#mica-timbre .tone-fast{margin:18px 0 0}
+#mica-timbre .tone-fast p{margin:0}
+#mica-timbre [data-tone]{line-height:1.16}
+@media(max-width:400px){
+  #mica-timbre [data-tone]{font-size:12px;padding:2px 0}
+}
