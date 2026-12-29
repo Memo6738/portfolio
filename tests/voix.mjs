@@ -223,3 +223,79 @@ test('Une erreur de synthèse en HD continue ne change jamais de voix',async t=>
   assert.match(updates.at(-1)[1],/indisponible/);
   voice.releaseVoice();
 });
+
+function audioContext(){
+  return {
+    sampleRate:24000,
+    decodeAudioData:async bits=>{
+      assert.equal(Buffer.from(bits).toString('ascii',0,3),'ID3');
+      return {duration:20,getChannelData:()=>new Float32Array(20*24000).fill(.12)};
+    },
+    createBuffer(channels,length,hz){
+      const samples=new Float32Array(length);
+      return {duration:length/hz,getChannelData:()=>samples,copyToChannel:data=>samples.set(data)};
+    }
+  };
+}
+
+// Dans Node, le lecteur phonétique ouvre ses ressources locales avant que l'on coupe le réseau.
+test('La voix par défaut lit un délai inédit et un prénom sans le moteur de 64 Mo',async t=>{
+  const {initialize,setVoice}=await import('../assets/vendor/speech/espeak-phonemizer/dist/espeak.mjs');
+  await initialize();await setVoice('fr');
+  const files=[];
+  stub(t,'fetch',async(url,options)=>{
+    files.push(url.pathname.split('/').pop());
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.referrerPolicy,'no-referrer');
+    return new Response(readFileSync(url));
+  });
+  const reader=await import('../assets/mica-rapide.js?essai');
+  await reader.prepareFast(true);
+  const loaded=[...files];
+  const ctx=audioContext();
+  const ctl=new AbortController();
+  const read=text=>reader.instantAudio(ctx,text,null,ctl.signal,true);
+  const a=await read('Maëlle, rendez-vous vendredi à 18 h.');
+  const b=await read('On passe de 52 jours à 79 jours.');
+  for(const sentence of [a,b]){
+    assert.ok(sentence?.length,'La phrase doit être composée dans la voix de Mica');
+    for(const clip of sentence){
+      assert.ok(clip.buffer.duration>.2&&clip.buffer.duration<12);
+      assert.ok(clip.samples.some(x=>x>0)&&clip.samples.every(Number.isFinite));
+      assert.ok(clip.marks.length>4&&clip.marks.at(-1)===0);
+    }
+  }
+  assert.notEqual(a[0].samples.length,b[0].samples.length);
+  assert.deepEqual(files,loaded);
+  assert.ok(files.every(name=>['rapide.json','rapide.bin','liaison.bin'].includes(name)));
+  ctl.abort();
+  assert.equal(await read('Une nouvelle phrase pour Julien.'),undefined);
+});
+
+test('La lecture reste disponible pendant le chargement de la grande banque et reprend après une coupure',async t=>{
+  const {initialize,setVoice}=await import('../assets/vendor/speech/espeak-phonemizer/dist/espeak.mjs');
+  await initialize();await setVoice('fr');
+  let attempt=0,release;
+  const waiting=new Promise(resolve=>{release=resolve;});
+  stub(t,'fetch',async url=>{
+    if(url.pathname.endsWith('liaison.bin')&&++attempt===1)throw Error('Coupure');
+    if(url.pathname.endsWith('rapide.bin'))await waiting;
+    return new Response(readFileSync(url));
+  });
+  const reader=await import('../assets/mica-rapide.js?connexion-lente');
+  const pending=reader.prepareFast(true);
+  await new Promise(resolve=>setTimeout(resolve,10));
+  const retry=reader.prepareFast(true);
+  const ctx=audioContext();
+  const ctl=new AbortController();
+  const early=reader.instantAudio(ctx,'Bonjour Lucie, à vendredi !',null,ctl.signal,true);
+  try{
+    const clips=await Promise.race([early,new Promise(resolve=>{const timer=setTimeout(()=>resolve(null),1300);timer.unref();})]);
+    assert.ok(clips?.length,'La banque principale est encore en cours de chargement');
+    assert.equal(attempt,2);
+  }finally{
+    release();
+    ctl.abort();
+    await Promise.all([pending,retry]);
+  }
+});

@@ -26,3 +26,6 @@ https://github.com/espeak-ng/espeak-ng/tree/724808c
 
 HD continue
 Les fichiers compact/poids.bin et compact/structure.bin compressent sans perte le modèle kokoro-q8.bin. Le fichier compact/moteur.bin regroupe le lecteur, le timbre original de Mica, le vocabulaire et les données de prononciation nécessaires au français. Seule la sélection des ressources linguistiques a été réduite. Les licences et crédits ci-dessus s’appliquent aussi à ces copies.
+
+HD directe
+Le fichier liaison.bin rassemble des extraits supplémentaires de Mica produits hors ligne avec le même timbre Kokoro, les durées des phonèmes et les ressources françaises d’eSpeak NG. Le code Wasm d’eSpeak NG est inchangé. Le dictionnaire et les données de langue sont les mêmes que dans le lecteur compact. Les sources, les instructions de compilation et les licences indiquées ci-dessus s’appliquent également à ces ressources.
