@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {makeRadar,makeCourseLogo} from './radar-3d.js';
+import {makeRadar,makeCourseLogo} from './radar-3d.js?v=guide-1';
 
 // Chaque section ne dessine que son propre cadre et s’arrête en dehors de l’écran.
 const preference=matchMedia('(prefers-reduced-motion: reduce)');
@@ -30,13 +30,13 @@ async function start(view) {
   const canvas=host.querySelector('canvas');
   const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
   renderer.setClearColor(0,0);
-  const budget=host.matches('.exhibit-stage')?1800000:Infinity;
+  const budget=host.matches('.exhibit-stage,.radar-stage')?1800000:Infinity;
   const draw=await factory(host,renderer);
   view.render=(dt,calm)=>{
     const w=host.clientWidth,h=host.clientHeight;
     if(!w||!h)return;
     const dpr=Math.min(2.5,Math.sqrt(budget/(w*h)),Math.max(1.75,devicePixelRatio));
-    const key=[w,h,dpr,calm,host.dataset.selected,window.MCA?.sel,window.MCA?.coreExpanded,window.MCA?.service,window.MCA?.plan,window.MCA?.revision,host.dataset.pose,host.dataset.step,host.dataset.fault].join('/');
+    const key=[w,h,dpr,calm,host.dataset.selected,host.dataset.pilot,host.dataset.portrait,window.MCA?.sel,window.MCA?.coreExpanded,window.MCA?.service,window.MCA?.plan,window.MCA?.revision,host.dataset.pose,host.dataset.step,host.dataset.fault].join('/');
     if(calm && key===view.state)return;
     view.state=key;
     if(w!==view.w||h!==view.h||dpr!==view.dpr){

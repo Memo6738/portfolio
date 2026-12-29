@@ -1,0 +1,150 @@
+/* Deux modes sur un même instrument. Les positions des sept stations sont fixes. */
+.sky-trails{position:absolute;inset:0;pointer-events:none;z-index:-1;overflow:hidden;
+  background:radial-gradient(ellipse at 68% 47%,#10435660 0%,transparent 42%),linear-gradient(159deg,#020b1788,transparent 58%,#01091688)}
+.sky-trails svg{width:100%;height:100%;display:block;position:absolute;inset:0;opacity:.76}
+.sky-trails .wash{color:var(--accent);transition:color .45s}
+.sky-trails .stars{fill:#b0d7ff}
+.sky-trails .thread{transform-origin:72% 68%;animation:drift-lines 15s ease-in-out alternate infinite}
+.sky-trails .thread:nth-child(even){animation-delay:-8s}
+@keyframes drift-lines{to{transform:translateY(-1.6%) scaleY(1.09)}}
+#formations .radar-stage::before{opacity:.13}
+#formations .radar-grid{background:
+   linear-gradient(#84bfff14,#84bfff14) center/100% 1px no-repeat,
+   linear-gradient(#84bfff14,#84bfff14) center/1px 100% no-repeat,
+   repeating-radial-gradient(circle closest-side,transparent 0 calc(25% - 1px),#82bce62e 25%,transparent calc(25% + 1px)),
+   radial-gradient(closest-side,#021421 12%,#061424e6 46%,#0a1c30bb 83%,#1954763b)}
+.radar-lens{background:radial-gradient(ellipse at 34% 4%,#295b76,#0b2031 65%,#102d44);
+  box-shadow:inset 0 2px 3px #beefff25,inset 0 -3px 6px #81c7f014,0 6px 21px #01081799}
+.radar-lens svg{filter:drop-shadow(0 1px 5px #abedff30)}
+.radar-name{background:#071827b8}
+#formations .radar-help{bottom:clamp(12px,2.4svh,30px);gap:10px}
+.radar-modes{padding:3px;border-radius:33px;border:1px solid #90cef243;background:#04101ed9;display:flex;align-items:center}
+.radar-modes button,.guide-card :is(a,button){display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;font:510 14px/1.26 var(--sans);letter-spacing:-.012em}
+.radar-modes button{min-width:120px;padding:8px 17px;border-radius:33px;color:#bad3e6;transition:background .22s,color .22s}
+.radar-modes button:hover,.guide-card :is(button,a):hover{color:var(--accent)}
+.radar-modes button[aria-pressed=true]{color:#eafaff;background:#173549;box-shadow:inset 0 0 0 1px #8cd0e033}
+.radar-modes button[aria-pressed=true] svg{color:var(--accent)}
+.radar-modes svg,.guide-card svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.radar-modes button:focus-visible{outline-offset:1px}
+#formations[data-guide] :is(.intro,.hud){display:none}
+.guide-card{grid-area:1 / 1;max-width:535px;align-self:center;line-height:1.4;min-width:0}
+.guide-pick,.guide-result{animation:guide-in .38s cubic-bezier(.15,.7,.2,1) both}
+@keyframes guide-in{from{opacity:0;transform:translateY(7px)}}
+.guide-head{margin-bottom:clamp(16px,2.6svh,30px)}
+.guide-host{display:flex;align-items:center;color:var(--mint);font-size:17px;font-weight:555;gap:9px}
+.guide-host svg{width:23px;height:23px}
+.guide-host span{color:#bbd3e2;border-left:1px solid #a1d9fa41;padding-left:15px;margin-left:6px;letter-spacing:-.01em;font-size:14px;line-height:1.3;font-weight:425}
+.guide-card h2{color:#eff9ff;font-size:clamp(46px,min(5.2vw,9.2svh),84px);font-weight:425;line-height:1.01;letter-spacing:-.057em;text-wrap:balance;outline:none}
+.guide-card h2 em{font-weight:460;white-space:nowrap}
+#project-guide h2[tabindex="-1"]:focus{outline:none}
+body.paused :is(.guide-pick,.guide-result){animation:none}
+.guide-entry{display:table;margin-top:8px;color:var(--mint);white-space:nowrap;border-bottom:1px solid #76f5d652}
+.guide-entry:hover{border-color:currentColor}
+.guide-card .guide-intro,.guide-action{font-size:clamp(16px,1.21vw,19px);margin:18px 0 23px;max-width:46ch;line-height:1.5;text-wrap:pretty}
+.guide-form{display:flex;align-items:center;border:1px solid #82c9d590;padding:6px 6px 6px 20px;border-radius:15px;background:#051524ce;gap:10px}
+.guide-form:focus-within{border-color:var(--mint);box-shadow:0 0 0 3px #76f5d61c}
+.guide-form input{border:0;background:transparent;outline:none;flex:auto;width:0;line-height:1.4;font-size:16px;letter-spacing:-.012em}
+.guide-form input::placeholder{color:#a1bbce;opacity:1}
+.guide-form button,.guide-card .guide-forward{background:var(--accent);color:var(--ink);font-weight:560}
+.guide-form button{width:44px;border-radius:10px;flex:none}
+.guide-form button:hover,.guide-card .guide-forward:hover{color:var(--ink);filter:brightness(1.12)}
+.guide-form button svg{width:22px;height:22px}
+.guide-response{font-size:14px;color:#bcd3de;padding-top:10px;text-wrap:pretty}
+.guide-response a{color:var(--mint);text-decoration:underline;text-underline-offset:4px}
+.guide-examples{margin:clamp(12px,2.4svh,29px) 2px 0}
+.guide-examples button{padding:10px 0;gap:14px;width:100%;min-height:clamp(45px,6svh,61px);text-align:left;border-bottom:1px solid #a0cfe234;font-size:clamp(15px,1.16vw,19px)}
+.guide-examples span{flex:auto}
+.guide-examples svg:first-child{color:#8edaca;width:21px;height:21px}
+.guide-examples svg:last-child{color:#b8d5ed;transition:transform .24s}
+.guide-examples button:hover svg:last-child{transform:translateX(4px)}
+.guide-local{font-size:13px;color:#a6c2d5;margin-top:18px}
+.guide-restart{color:#c6dfef}
+.guide-result h2{font-size:clamp(43px,min(4.4vw,8svh),73px);letter-spacing:-.054em}
+.guide-result .guide-action{margin:14px 0 20px}
+.guide-progress,.guide-actions,.guide-more{display:flex;align-items:center;flex-wrap:wrap}
+.guide-progress{gap:7px 21px;margin-bottom:clamp(16px,2.7svh,30px)}
+.guide-progress button{color:#b4cfdf;gap:8px}
+.guide-progress span{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;border:1px solid #8fc1d773;font:500 12px var(--mono)}
+.guide-progress [aria-pressed=true]{color:var(--ink-step)}
+.guide-progress [aria-pressed=true] span{background:var(--ink-step);color:var(--ink);border-color:transparent}
+.guide-tip{padding:13px 15px 3px 18px;background:linear-gradient(100deg,#153346a1,#1632491c);border-left:2px solid var(--ink-step)}
+.guide-tip p{font-size:clamp(15px,1.1vw,18px);color:#e4f2fb;line-height:1.51;text-wrap:pretty}
+.guide-card .guide-copy{font-size:13px;color:var(--ink-step);font-weight:555}
+.guide-card .guide-copy svg{width:16px;height:16px}
+.guide-actions{gap:10px 25px;margin-top:24px}
+.guide-card .guide-forward{min-height:48px;padding:11px 20px;gap:14px;border-radius:32px}
+.guide-more{margin-top:7px;gap:0 20px}
+.guide-more :is(a,button){color:#bed5e6;font-size:14px;font-weight:440;gap:6px}
+.guide-more svg{width:15px;height:15px}
+.guide-alert{font-size:13px;color:var(--ink-step);line-height:1.35}
+.guide-alert:empty{display:none}
+.route-lines{inset:0;width:100%;height:100%;overflow:visible}
+.route-lines path{stroke:var(--accent);fill:none;stroke-linecap:round}
+.route-track{stroke-width:.35;opacity:.6}
+.route-signal{stroke-width:.56;stroke-dasharray:6 94;filter:drop-shadow(0 0 1px var(--accent));animation:route-light 2s linear infinite}
+@keyframes route-light{to{stroke-dashoffset:-100}}
+.radar-stage.route-active .radar-node:not([data-rank]){opacity:.62;transition:opacity .2s}
+.radar-stage.route-active .radar-node:is(:hover,:focus-visible){opacity:1}
+.radar-node[data-rank] .radar-lens{border-color:var(--tint);color:var(--tint)}
+.radar-node[data-rank]::after{content:attr(data-rank);position:absolute;left:calc(50% + var(--diam)*.24);top:calc(50% - var(--diam)*.62);border:2px solid #041320;background:var(--tint);color:var(--ink);font:580 clamp(11px,1.85cqw,14px)/1 var(--mono);display:grid;place-items:center;width:clamp(18px,3.8cqw,25px);height:clamp(18px,3.8cqw,25px);border-radius:50%;pointer-events:none}
+.radar-stage .guide-portrait{display:none;left:36%;top:36%;width:28%;height:28%;filter:drop-shadow(0 0 15px #8dfce347)}
+.radar-stage[data-pilot=true]:not([data-portrait=loaded].ready) .guide-portrait{display:block}
+.radar-stage[data-pilot=true] .radar-center{opacity:0}
+.en-vol #formations .travelling .guide-card{opacity:var(--leave,1)}
+@media(max-height:760px) and (min-width:821px){
+  .guide-head{margin-bottom:6px}
+  .guide-card h2{font-size:clamp(42px,4.2vw,57px)}
+  .guide-card .guide-intro,.guide-card .guide-action{margin:10px 0 14px;font-size:16px}
+  .guide-progress{margin-bottom:10px}
+  .guide-actions{margin-top:16px}
+  .guide-card .guide-more{margin-top:4px}
+}
+@media(min-width:821px) and (max-width:1060px){
+  .guide-progress{column-gap:12px}
+  .guide-card .guide-actions{column-gap:14px}
+  .guide-card .guide-forward{padding-inline:15px}
+  .guide-card .guide-more{column-gap:12px}
+  .guide-card .guide-more :is(a,button){font-size:13px}
+  .guide-card .guide-form{padding-left:12px}
+}
+@media(min-width:821px) and (max-width:1290px){#mica-launch #mica-hint{display:none}}
+@media(max-width:820px){
+  .guide-entry{margin:4px auto 0}
+  .sky-trails svg{width:158%;left:-24%;opacity:.34}
+  #formations .radar-help{gap:6px;margin:5px auto 17px;width:100%}
+  .radar-modes button{min-width:97px;font-size:13px;gap:6px;padding:7px 11px}
+  .radar-modes svg{width:16px;height:16px}
+  #formations[data-guide] .pin{padding-top:78px}
+  #formations[data-guide] .radar-stage{margin-top:5px;width:min(92%,max(270px,37svh),370px)}
+  #formations[data-guide] .radar-help{margin-bottom:11px;margin-top:8px}
+  .guide-card{display:contents}
+  .guide-head{order:0;margin:0 auto 2px;min-height:38px;display:flex;align-items:center}
+  .guide-host{font-size:15px}
+  .guide-pick,.guide-result{order:4;align-self:center;width:min(100%,480px)}
+  .guide-intro{display:none}
+  .guide-card h2{font-size:clamp(29px,7vw,41px);line-height:1.07}
+  .guide-card .guide-action{font-size:15px;line-height:1.5;margin:8px 0 12px}
+  .guide-form{margin-top:16px;padding:4px 4px 4px 14px;gap:4px}
+  .guide-examples{margin:9px 0 0}
+  .guide-examples button{min-height:48px;font-size:15px;gap:12px}
+  .guide-examples svg:first-child{width:18px}
+  .guide-local{margin-top:14px}
+  .guide-progress{margin-bottom:10px;gap:5px 16px}
+  .guide-progress button{gap:6px;font-size:13px}
+  .guide-actions{gap:8px 18px;margin-top:18px}
+  .guide-card .guide-forward{padding:10px 15px;gap:9px}
+  .guide-card .guide-download{font-size:13px;gap:6px}
+  .guide-more{gap:6px 16px}
+  .guide-more :is(a,button){font-size:13px;gap:5px}
+  .guide-card .guide-restart{min-height:44px}
+}
+@media(max-width:366px){
+  .guide-form input::placeholder{font-size:13px}
+  .guide-card .guide-forward{padding:9px 11px;font-size:13px}
+  .guide-actions{column-gap:10px}
+  .guide-progress{column-gap:11px}
+  .guide-progress button{font-size:12px;gap:4px}
+  .guide-card .guide-more{column-gap:12px}
+  .guide-card .guide-more :is(a,button){font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.sky-trails .thread,.guide-pick,.guide-result,.route-signal{animation:none}}

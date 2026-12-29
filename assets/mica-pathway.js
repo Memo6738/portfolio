@@ -60,7 +60,7 @@ function content(keys,sector,flags){
   const post=sector?.product||'[votre sujet]';
   const check=has('mistral')?(flags.bill?'les montants extraits':'les champs extraits'):has('claude')?'les offres comparées':'les données';
   const visual=flags.visual??has('chatgpt');
-  return {
+  const tasks={
     mistral:flags.bill===false?['Extraire les données','Partez d’une copie anonymisée du document. Vérifiez un champ à la main en revenant à la page d’origine.',
       'Relève [champs recherchés] dans ce document. Donne la page source de chaque champ et signale les valeurs illisibles.']:
       ['Lire les factures','Commencez par une facture fictive. Comparez le total extrait à celui du document.',
@@ -84,6 +84,31 @@ function content(keys,sector,flags){
       ['Automatiser le suivi','Testez un dossier en attente et un dossier déjà traité. Seul le premier doit produire un brouillon.',
       'Lire '+(has('copilot')?'une ligne du tableau':sector?.record||'le dossier')+'. Vérifier le statut et les doublons. Si une réponse manque, préparer une relance et attendre une validation humaine avant l’envoi.']
   };
+  if(flags.cv){
+    tasks.chatgpt=['Structurer le CV','Partez de vos missions réelles, sans coordonnées personnelles. Vérifiez chaque compétence indiquée.',
+      'À partir de [mes missions], propose trois lignes pour un CV destiné à [poste]. Commence par un verbe d’action. N’ajoute ni diplôme ni résultat chiffré.'];
+  }else if(flags.mail){
+    tasks.chatgpt=['Rédiger le message','Remplacez les noms par des exemples fictifs. Relisez le ton, les dates et les engagements avant tout envoi.',
+      'À partir de [mes notes], prépare un e-mail de 90 mots pour [destinataire]. Propose un objet et une prochaine action. Laisse les informations manquantes entre crochets.'];
+  }
+  if(flags.meeting){
+    tasks.copilot=['Clarifier les décisions','Reprenez les notes de réunion. Confirmez chaque responsable et chaque échéance avec les personnes concernées.',
+      'À partir de ces notes fictives, crée un tableau des décisions, des responsables et des dates. Note « à confirmer » pour les éléments absents.'];
+  }else if(flags.offers){
+    tasks.copilot=['Comparer à périmètre égal','Reportez les prestations communes dans Excel. Distinguez une option non chiffrée d’un montant nul.',
+      'Organise les montants HT par prestation et par fournisseur. Sépare les options. Calcule le total des lignes comparables et liste les éléments à clarifier.'];
+  }else if(flags.follow){
+    tasks.copilot=['Préparer le suivi','Créez deux lignes fictives, une demande en attente et une demande traitée. Vérifiez le statut de chacune.',
+      'Prépare un tableau de suivi avec un identifiant unique, une date, un statut et une date de relance. Donne deux exemples fictifs aux statuts différents.'];
+  }
+  if(flags.offers){
+    tasks.claude=['Comparer deux devis','Utilisez deux devis anonymisés. Contrôlez les montants, les délais et les prestations exclues sur les documents originaux.',
+      'Compare ces devis dans un tableau. Sépare les prix HT et TTC, les délais, les options et les exclusions. Cite la page de chaque montant et signale les informations manquantes.'];
+  }else if(flags.summary){
+    tasks.claude=['Résumer le document','Retirez les noms et coordonnées. Vérifiez chaque point du résumé en retrouvant le passage correspondant.',
+      'Résume ce document en cinq points. Pour chacun, indique le passage qui le justifie. Sépare les faits établis des questions encore ouvertes.'];
+  }
+  return tasks;
 }
 
 function menu(){
@@ -122,6 +147,7 @@ export function pathway(input,context,sector){
   if(context.picking&&number&&presets[choice])return pathway(presets[choice],{},sector);
   if(previous){
     const step=i=>draw(previous,Math.max(0,Math.min(previous.length,i)));
+    if(context.flags?.guided&&/^(?:un )?(?:exemple concret|exemple|consigne|scenario)$/.test(q))return step(context.index);
     if(number&&choice<previous.length)return step(choice);
     if(/^(?:mon |le |affiche le |donne moi le |un )?(?:recapitulatif|recap|resume|plan|bilan)(?: de mon parcours)?$/.test(q))return step(previous.length);
     if(/^(?:par quoi commencer|comment commencer|on commence|commencer|je debute|la premiere etape|plus simple|commencons|etape un)$/.test(q))return step(0);
@@ -148,4 +174,69 @@ export function pathway(input,context,sector){
   }
   if(keys.length<2)return null;
   return show(keys,sector,-1,intent(q));
+}
+
+// Même catalogue que le dialogue de Mica. Le radar ne conserve que les étapes
+// reconnues, jamais le texte saisi. Les demandes commerciales restent séparées.
+export function radarPlan(input) {
+  const clean=normalize(input.slice(0,200));
+  const cv=/\b(?:mon cv|un cv|ma candidature)\b/.test(clean);
+  const comparison=/\b(?:compar\w*|analys\w*|choisir|deux|plusieurs|2|3)\b/.test(clean);
+  if(!comparison&&/\b(?:un devis|devis pour|vos prix|vos tarifs|combien ca coute)\b/.test(clean)){
+    return {target:'contact',label:'Demander un devis à Mehmet'};
+  }
+  const webAsset=/\b(?:visuels?|illustrations?|affiches?|images?|textes?|articles?) pour\b/.test(clean);
+  const help=[
+    [/\b(curriculum|recrut\w*|alternance|parcours professionnel)\b/,'apropos','Voir le parcours et le CV'],
+    [/\b(contact\w*|tarifs?|budget|rendez vous|prix de la formation)\b/,'contact','Contacter Mehmet'],
+    [/\b(agents? ia|chatbots?)\b/,'s2','Découvrir les automatisations'],
+    [/\b(sauvegard\w*|ordinateur en panne|wi fi|wifi|connexion|reseau(?! social)|panne|serveurs?|depann\w*|cameras?|imprimante)\b/,'s3','Voir le dépannage et le réseau'],
+    [/\b(portfolio|site (?:web|internet|vitrine)|creer un site|refaire mon site|referenc\w*|logo|identite visuelle)\b/,'s4','Découvrir le service web'],
+    [/\b(prestataire|partenaire|mise en relation)\b/,'s5','Trouver un professionnel']
+  ].find(([re,id])=>!(id==='s4'&&webAsset)&&re.test(clean));
+  if(help)return {target:help[1],label:help[2]};
+  if(!clean)return null;
+  if(/\bcv\b/.test(clean)&&!cv)return {target:'apropos',label:'Voir le parcours et le CV'};
+  const {keys,excluded}=topics(clean);
+  const flags=intent(clean);
+  const add=k=>{if(!excluded.has(k)&&!keys.includes(k))keys.push(k);};
+  const wants=re=>re.test(clean)&&!/\b(sans|sauf|eviter|pas de|pas d|ne veux pas|non)\b/.test(clean);
+  if(cv){add('chatgpt');flags.cv=true;}
+  if(wants(/\b(etude de marche|concurrents?|benchmark)\b/))add('perplexity');
+  if(wants(/\b(oral|soutenance|expose)\b/)){add('perplexity');add('gemini');}
+  if(wants(/\b(insta|instagram|linkedin|reseaux sociaux|reseau social|posts?|publications?)\b/)){
+    add('chatgpt');add('gemini');flags.visual=true;
+    if(/planifi|programm/.test(clean))add('n8n');
+  }
+  if(wants(/\b(relanc\w*|suivi (?:de |des |de mes )?clients?)\b/)){
+    add('copilot');add('n8n');
+  }
+  if(wants(/\b(factures?|notes de frais)\b/)){
+    add('mistral');add('copilot');flags.bill=true;
+  }
+  if(wants(/\bdevis\b/)&&comparison){
+    add('claude');add('copilot');flags.bill=false;
+  }
+  if(wants(/\b(compte rendu|reunion|planning|tableaux?)\b/))add('copilot');
+  if(wants(/\b(courriels?|(?:e ?)?mails?|lettre|redaction)\b/))add('chatgpt');
+  if(!keys.length&&/\b(formations?|former|debuter|apprendre|ateliers?)\b/.test(clean)){
+    return {target:'s1',label:'Découvrir les formations IA'};
+  }
+  if(!keys.length)return null;
+  const route=order.filter(k=>keys.includes(k)&&!excluded.has(k));
+  if(route.length>3)return {many:true};
+  if(!route.length)return null;
+  flags.guided=true;
+  flags.mail=/\b(courriels?|(?:e ?)?mails?|lettre)\b/.test(clean);
+  flags.meeting=/\b(reunion|compte rendu)\b/.test(clean);
+  flags.follow=route.includes('n8n')&&route.includes('copilot')&&!route.includes('mistral');
+  flags.offers=/\bdevis\b/.test(clean);
+  flags.summary=/\b(resum\w*|synthese|synthetis\w*|compte rendu|reunion)\b/.test(clean);
+  const tasks=content(route,null,flags);
+  const steps=route.map(tool=>{
+    const [title,action,prompt]=tasks[tool];
+    const lab=tool==='chatgpt'?'prompt':tool==='gemini'&&flags.visual?'marketing':tool==='n8n'?'workflow':'quiz';
+    return {tool,name:names[tool],title,action,prompt,lab};
+  });
+  return {steps,flags};
 }

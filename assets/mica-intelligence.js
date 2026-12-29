@@ -1,7 +1,7 @@
 import {explore,refine} from './mica-conversation.js?v=rebond-1';
 import {clarify,chat,preferences,remember} from './mica-dialogue.js?v=conversation-1';
 import {draft} from './mica-drafts.js?v=conversation-1';
-import {pathway} from './mica-pathway.js?v=conversation-1';
+import {pathway} from './mica-pathway.js?v=guide-1';
 import {answer,normalize,names,outline,descriptions} from './mica-answers.js?v=conversation-1';
 import {checks,workshop,activity,introduce,serviceIdea} from './mica-workshop.js?v=conversation-1';
 import {tutor} from './mica-lessons.js?v=conversation-1';
@@ -111,6 +111,10 @@ export function brain(onChange){
       };
       return {text:engine[mode]+' La discussion est gratuite et reste sur cet appareil. Une fois la page chargée, le guide fonctionne même hors ligne.',
         context,links:[],chips:['Créer mon parcours','Essayer un atelier']};
+    }
+    if(context.flags?.guided&&/^(?:un exemple concret|etape suivante|etape precedente|mon recapitulatif|par quoi commencer|etape [1-3])$/.test(q)){
+      const step=pathway(q,context,sector);
+      if(step)return step;
     }
     const lesson=tutor(q,context,completed);
     if(lesson){

@@ -59,8 +59,18 @@ Un atelier de poterie fictif à Haguenau relie les cinq exercices. La fenêtre a
 - Les réponses sont fictives. Le quiz compte les réussites au premier essai. Mica s’appuie sur les corrections pour orienter le visiteur. La progression reste en mémoire tant que la page reste chargée.
 - Contrôler la logique locale avec `node --test tests/labo.mjs`, puis vérifier la reprise depuis Mica, les changements d’onglet et les destinations du formulaire dans un navigateur.
 
+## Radar guidé par projet
+
+- Conserver les sept outils à leurs positions habituelles. En mode « Par projet », Mica occupe le centre du radar. La sélection d’un exemple ou la saisie d’une tâche révèle un parcours de une à trois étapes. La couleur, le nom et le numéro identifient chaque étape.
+- Le visiteur choisit une étape sur la trajectoire ou dans la liste. Une station hors du parcours ouvre sa fiche habituelle. Échap revient au choix du projet, puis à l’accueil. Le lien `#projet` ouvre directement le guide.
+- Les suggestions sont locales. Le radar, la conversation et la fiche s’appuient sur les mêmes exercices. La phrase saisie ne va ni dans l’URL, ni dans le PDF, ni dans un service distant. Les demandes de prestation mènent aux services ou au contact.
+- Le modèle 3D de Mica est chargé à la demande. En l’absence de WebGL, le portrait et les logos utilisent des tracés SVG. Les exercices restent utilisables au clavier et avec les animations interrompues.
+- Lancer `node --test tests/guide.mjs tests/labo.mjs` après toute modification des parcours, des libellés ou des liens de la fiche.
+
 ## Dernière mise à jour
 
 23 décembre 2026 — Refonte de l’accueil et des cinq services. Contrôle dans Chrome sur ordinateur et en simulation mobile, avec vérification des liens du radar, des ateliers, de Mica et des interactions de la galerie.
 
 27 décembre 2026 — Ajout du laboratoire et des accompagnements de Mica. Vérification du clavier, du mode sans WebGL et des cinq parcours avec Chrome en simulation mobile et sur ordinateur.
+
+29 décembre 2026 — Ajout du radar guidé, de la fiche PDF locale et de la reprise du parcours avec Mica. Vérification dans Chrome sur ordinateur et en simulation mobile.

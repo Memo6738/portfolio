@@ -32,7 +32,7 @@ function createIris(THREE, color) {
         float z = .28*cos(phase+.7*time);
         float r = .61 + .17*wave + .07*cos(5.0*a + layer*2.0 - time)
                   + .07*sin(2.0*a - time + layer) + pulse*.105;
-        r = mix(r*1.14, 1.13 + (r-.61)*.63,aperture);
+        r = mix(r*1.26, 1.16 + (r-.61)*.63,aperture);
         float twist = a + .17*sin(layer - time*.35) + .4*z;
         vec3 p = vec3(r*cos(twist),r*sin(twist),z);
         strength = (.21 + .6*(z+.28) + .15*cos(layer+a*4.0-time*2.0))*(1.-aperture*.67);
@@ -165,6 +165,79 @@ function stream(count) {
   }};
 }
 
+// Points répartis sur des courants elliptiques. Le déplacement et la profondeur
+// sont calculés sur la carte graphique sans recréer de géométrie à chaque image.
+function currents(tint) {
+  const size=innerWidth<700?7400:15800;
+  const dots=new Float32Array(3*size);
+  let seed=315;
+  const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let i=0;i<size;i++){
+    dots[i*3]=rnd()*2*Math.PI;
+    dots[i*3+1]=rnd();
+    dots[i*3+2]=rnd();
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(dots,3));
+  const mat=new THREE.ShaderMaterial({
+    transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,
+    uniforms:{clock:{value:0},tint:{value:tint},react:{value:0},dim:{value:0},size:{value:1}},
+    vertexShader:`
+      uniform float clock, size, react, dim;
+      varying float strength, heat;
+      void main(){
+        float noise=position.z;
+        float band=position.y;
+        float a=position.x+clock*(.066+.038*band);
+        float shift=2.*a-clock*.25+band*2.7;
+        float z=sin(shift)*.65+cos(a+clock*.24)*.33;
+        float width=.075+.11*(1.+cos(shift*2.6+a));
+        float r=1.69+.38*cos(shift)+.15*sin(3.*a+band*2.+clock*.45)
+               +width*(noise-.5)+react*.18;
+        r+=smoothstep(.7,1.,band)*.73;
+        float glow=pow(noise,17.);
+        heat=.2+.8*(.5+.5*cos(a+band*2.+clock*.22));
+        strength=(.16+.5*glow+.2*pow(max(0.,z),2.))*(.8+.2*sin(a*8.+clock))
+              *(1.-.56*dim);
+        vec3 p=vec3(cos(a)*r,sin(a)*r,z*.52);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+        gl_PointSize=max(1.,size*(.52+.72*glow));
+      }`,
+    fragmentShader:`
+      uniform vec3 tint;
+      varying float strength, heat;
+      void main(){
+        float edge=1.-smoothstep(.05,.5,length(gl_PointCoord-.5));
+        vec3 hue=mix(vec3(.115,.36,.95),tint,heat);
+        gl_FragColor=vec4(hue,edge*strength);
+        #include <colorspace_fragment>
+      }`
+  });
+  const points=new THREE.Points(geo,mat);
+  points.frustumCulled=false;
+  points.position.z=-1.52;
+  return points;
+}
+
+// Le guide emploie la même caméra que les emblèmes et le modèle articulé de Mica.
+async function makePilot(renderer) {
+  const {setup,sculpture,coach,paint,lit,alloy}=await import('./studio.js?v=galerie-1');
+  const {scene}=setup(renderer,6.6,6.6);
+  const model=sculpture();
+  const animate=coach(model,{ice:paint(0xdbf2ff),steel:alloy(0x94b2c8,.78,.26),
+    graphite:alloy(0x14334c,.63,.36),glass:alloy(0x030f23,.6,.18),accent:lit(0x76f5d6),light:0x76f5d6});
+  scene.add(model.root);
+  return {scene,update(t,x,y,age,calm){
+    const greet=calm?0:Math.sin(Math.PI*clip(age/1.76));
+    const show=calm?1:ease(age/.62);
+    model.spread(0);
+    model.root.scale.setScalar(.41*show);
+    model.root.position.set(.03,-.12+.05*Math.sin(t*2.26)-.26*(1-show),.06);
+    model.root.rotation.set(.03+y*.13,-.11+.18*x-.94*(1-show),.042*Math.sin(t*1.72));
+    animate(t,{x,y},0,{wave:greet});
+  }};
+}
+
 export function makeRadar(host, renderer) {
   const scene=new THREE.Scene();
   const camera=new THREE.OrthographicCamera(-3.3,3.3,3.3,-3.3,.1,30);
@@ -173,6 +246,10 @@ export function makeRadar(host, renderer) {
   const iris=createIris(THREE,tint);
   iris.position.z=-.6;
   scene.add(iris);
+  const halo=currents(tint);
+  scene.add(halo);
+  let pilot,loading=false,piloting=false,pilotTime=0;
+
   const keys=window.MCA.TOOLS.map(([,slug])=>slug);
   const count=keys.length, models=new Map();
   const particles=stream(500);
@@ -228,13 +305,30 @@ export function makeRadar(host, renderer) {
   }
   return (dt,t,calm)=>{
     const index=Number(host.dataset.selected);
+    const requested=host.dataset.pilot==='true';
+    if(requested&&!loading){
+      loading=true;
+      makePilot(renderer).then(model=>{
+        pilot=model;
+        host.dataset.portrait='loaded';
+      }).catch(()=>{host.dataset.portrait='fallback';});
+    }
+    const showGuide=Boolean(requested&&pilot);
+    if(showGuide!==piloting){piloting=showGuide;pilotTime=0;}
+    if(showGuide)pilotTime+=dt;
     if(index!==last)change(index,calm);
     age=calm?10:age+dt;
     const k=calm?1:1-Math.exp(-dt*12);
     tint.lerp(target,k);
-    aperture+=((active?1:0)-aperture)*k;
+    aperture+=((active||showGuide?1:0)-aperture)*k;
     mx+=((calm?0:px)-mx)*k;my+=((calm?0:py)-my)*k;
     const pulse=Math.exp(-age*4.4);
+    const cloud=halo.material.uniforms;
+    cloud.clock.value=t;
+    cloud.size.value=renderer.domElement.width/345;
+    cloud.react.value=pulse;
+    cloud.dim.value=aperture;
+    halo.rotation.set(-.19+my*.23,.16+mx*.24,.44+mx*.06);
     const uniforms=iris.material.uniforms;
     uniforms.time.value=t*.77;
     uniforms.pulse.value=pulse;
@@ -266,7 +360,8 @@ export function makeRadar(host, renderer) {
     wave.material.opacity=(1-f)**2*.9;
     hoops.forEach((hoop,i)=>{
       hoop.rotation.z=i*1.65+t*.075*(i%2?-1:1)+pulse*.48;
-      hoop.rotation.x=(i%2?.18:-.18)+pulse*.32;
+      hoop.rotation.x=(i%2?.18:-.18)+pulse*.32+my*.13;
+      hoop.rotation.y=mx*.14;
     });
     rays.forEach(({direction,dot},i)=>{
       const f=calm?.56:(t*.18+i*.337)%1;
@@ -274,6 +369,14 @@ export function makeRadar(host, renderer) {
       dot.material.opacity=.8*Math.sin(f*PI);
     });
     renderer.render(scene,camera);
+    if(showGuide){
+      pilot.update(t,mx,my,pilotTime,calm);
+      renderer.autoClear=false;
+      try{
+        renderer.clearDepth();
+        renderer.render(pilot.scene,camera);
+      }finally{renderer.autoClear=true;}
+    }
     host.classList.add('ready');
   };
 }
