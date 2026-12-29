@@ -9,6 +9,7 @@ export function preference(){
     current={
       mode:['neural','device'].includes(saved?.mode)?saved.mode:'auto',
       voice:typeof saved?.voice==='string'?saved.voice:'',
+      breaths:saved?.breaths!==false,
       speed:Object.hasOwn(speeds,saved?.speed)?saved.speed:'normal'
     };
   }

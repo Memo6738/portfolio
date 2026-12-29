@@ -1,4 +1,4 @@
-import {makeReader,compose,greeting} from './mica-liaison.js?v=intonation-1';
+import {makeReader,compose,greeting} from './mica-liaison.js?v=souffle-1';
 // Ressources fixes, identiques pour tous les visiteurs. L'index et le choix
 // des extraits sont locaux. Aucun chargement par phrase ou par sujet.
 const staticFile=file=>new URL('./voix/rapide.'+file+'?v=continue-1',import.meta.url);

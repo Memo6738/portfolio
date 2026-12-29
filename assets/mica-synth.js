@@ -1,4 +1,4 @@
-import {speechPlan} from './mica-parole.js?v=timbre-1';
+import {speechPlan} from './mica-parole.js?v=souffle-1';
 import {cachedFile,packMode} from './mica-pack.js?v=continue-1';
 import {expandModel,expandReader} from './mica-compact.js?v=continue-1';
 import './vendor/speech/ort-wasm-simd-threaded.mjs';

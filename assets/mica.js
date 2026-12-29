@@ -1,9 +1,9 @@
-import {chooseVoice,voiceButton} from './mica-timbre.js?v=intonation-1';
+import {chooseVoice,voiceButton} from './mica-timbre.js?v=souffle-1';
 import {projectPlan} from './mica-pathway.js?v=ecoute-2';
 import {asSpeech} from './mica-rebond.js?v=ecoute-2';
 import {lessonTitle} from './mica-lessons.js?v=conversation-1';
 import {answer,names,tools,conversationAnswer,normalize} from './mica-answers.js?v=conversation-1';
-import {createVoice,mobile} from './mica-voice.js?v=intonation-1';
+import {createVoice,mobile} from './mica-voice.js?v=souffle-1';
 
 import {isProject,converse,resumeBrief} from './projet-libre.js?v=ecoute-2';
 import {brain} from './mica-intelligence.js?v=ecoute-2';

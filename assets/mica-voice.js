@@ -1,6 +1,7 @@
-import {prepareFast,instantAudio} from './mica-rapide.js?v=intonation-1';
-import {contour,frameAt,delivery} from './mica-expression.js?v=intonation-1';
-import {preference,speeds,frenchVoices,voiceKey,mouthTrack,speechPlan} from './mica-parole.js?v=timbre-1';
+import {prepareFast,instantAudio} from './mica-rapide.js?v=souffle-1';
+import {contour,frameAt,delivery} from './mica-expression.js?v=souffle-1';
+import {breathe,silence,spacing} from './mica-souffle.js?v=souffle-1';
+import {preference,speeds,frenchVoices,voiceKey,mouthTrack,speechPlan} from './mica-parole.js?v=souffle-1';
 // Aucun flux vocal ne quitte le navigateur. Le modèle français est chargé à la demande.
 const asset=path=>new URL(path,import.meta.url).href;
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -77,7 +78,7 @@ function prime(warm=true){
   if(preference().mode!=='neural'||owner)return;
   clearTimeout(expire);
   if(!synth){
-    synth=new Worker(asset('./mica-synth.js?v=intonation-1'),{type:'module'});
+    synth=new Worker(asset('./mica-synth.js?v=souffle-1'),{type:'module'});
     synth.onerror=()=>releaseVoice();
     synth.onmessage=({data})=>{if(data.error)releaseVoice();};
   }
@@ -323,14 +324,17 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
   }
   // Voix générative locale. On lit la première phrase pendant la synthèse des suivantes.
   let stall;
+  const breaths=[];
   function stopClips(){
+    for(const {node} of breaths){node.stop();node.disconnect();}
+    breaths.length=0;
     for(const {node,gain} of clips){
       node.onended=null;
       node.stop();node.disconnect();gain?.disconnect();
     }
     clips=[];meter=0;
   }
-  function schedule(ctx,{buffer,marks,samples,phrase,question},start,rate){
+  function schedule(ctx,{buffer,marks,samples,phrase,question,pause},earliest,rate){
     const source=()=>{
       const node=ctx.createBufferSource();
       node.buffer=buffer;node.playbackRate.value=rate;
@@ -338,9 +342,20 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     };
     let node=source();
     let envelope,gain;
-    if(phrase&&ctx.createGain&&node.playbackRate.setValueCurveAtTime){
+    if(phrase&&ctx.createGain&&node.playbackRate.setValueCurveAtTime)envelope=contour(phrase,marks,buffer.duration,rate);
+    const previous=clips.at(-1);
+    const clip={buffer,marks,samples,question,index:0,rate,envelope,duration:buffer.duration/rate,
+      end:phrase?.trim().at(-1),continuation:pause===25};
+    clip.lead=previous?silence(clip,true):0;
+    let start=earliest;
+    if(previous){
+      previous.tail=silence(previous,false);
+      const gap=previous.continuation ? .025 : buffer.sampleRate?
+        spacing(previous,clip.lead,speeds[preference().speed]):.085;
+      start=Math.max(start,previous.start+previous.duration+gap);
+    }
+    if(envelope){
       // Les courbes s'appliquent uniquement à cette lecture, jamais au son en cache.
-      envelope=contour(phrase,marks,buffer.duration,rate);
       try{
         gain=ctx.createGain();
         gain.gain.setValueCurveAtTime(envelope.gains,start,envelope.duration);
@@ -349,19 +364,22 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
       }catch{
         // Même voix et même débit si le navigateur refuse les courbes.
         node.disconnect();gain?.disconnect();
-        node=source();gain=null;envelope=null;
+        node=source();gain=null;clip.envelope=null;
       }
     }
     if(!gain)node.connect(ctx.destination);
-    clips.push({buffer,marks,samples,question,index:0,node,gain,envelope,start,rate});
+    Object.assign(clip,{node,gain,start});
+    clips.push(clip);
+    node.start(start);
+    if(preference().breaths){
+      // Programmée après le démarrage de la voix, une respiration reste facultative.
+      try{breathe(ctx,clip,previous,clips[0].start,breaths);}catch{}
+    }
     return node;
   }
   function queueClips(decoded,id,ctx,start,speed){
     const rate=speeds[speed];
-    for(const clip of decoded){
-      const node=schedule(ctx,clip,start,rate);
-      node.start(start);start+=clip.buffer.duration/rate+.085;
-    }
+    for(const clip of decoded)schedule(ctx,clip,start,rate);
     clips.at(-1).node.onended=()=>{
       if(id!==seq)return;
       if(session)resumeListening();else stop();
@@ -373,7 +391,6 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     prime();clearTimeout(expire);
     owner=stop;
     const job=++renderId;
-    let next=0;
     const failed=()=>{
       if(id!==seq||owner!==stop)return;
       clearTimeout(stall);releaseVoice();
@@ -389,13 +406,12 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
       const {samples,marks,question,phrase,last}=data;
       const buffer=ctx.createBuffer(1,samples.length,24000);
       buffer.copyToChannel(samples,0);
-      const start=Math.max(ctx.currentTime+.035,next);
-      const node=schedule(ctx,{buffer,samples,marks,question,phrase},start,1);
-      next=start+buffer.duration+(data.pause??125)/1000;
+      const start=ctx.currentTime+.035;
+      const node=schedule(ctx,{buffer,samples,marks,question,phrase,pause:data.pause},start,1);
       clearTimeout(stall);
       if(!last)timeout();
       if(last&&tail?.length){
-        try{queueClips(tail,id,ctx,next,preference().speed);}
+        try{queueClips(tail,id,ctx,start,preference().speed);}
         catch{failed();return;}
       }else node.onended=()=>{
         if(id!==seq)return;
@@ -403,7 +419,6 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
           if(session)resumeListening();else stop();
         }else if(clips.at(-1)?.node===node)set('loading');
       };
-      node.start(start);
       set('speaking');
     };
     synth.postMessage({id:job,text,speed:preference().speed});
@@ -469,6 +484,11 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     if(state!=='speaking')return {};
     if(!clips.length)return devicePose();
     const now=audio.getOutputTimestamp?.().contextTime||audio.currentTime;
+    const inhale=breaths.find(b=>now>=b.start&&now<b.end);
+    if(inhale){
+      const opening=Math.sin(Math.PI*(now-inhale.start)/(inhale.end-inhale.start));
+      return {talk:1,open:.045*opening,curve:.08,width:.56-.06*opening,level:.04*opening,energy:.055*opening};
+    }
     const clip=clips.find(c=>c.start<=now&&now<c.start+c.buffer.duration/(c.rate||1));
     const frame=clip?articulation(clip,now-clip.start):{talk:1,level:0};
     meter+=(frame.level-meter)*.23;

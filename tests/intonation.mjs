@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {configure} from '../assets/mica-parole.js?v=timbre-1';
+import {configure} from '../assets/mica-parole.js?v=souffle-1';
 
 const expression=()=>import('../assets/mica-expression.js');
 const book=JSON.parse(readFileSync(new URL('../assets/voix/rapide.json',import.meta.url)));
 
 test('La vraie file de lecture module deux extraits hors ligne et s’arrête immédiatement',async t=>{
   const {createVoice}=await import('../assets/mica-voice.js');
-  const {prepareFast}=await import('../assets/mica-rapide.js?v=intonation-1');
+  const {prepareFast}=await import('../assets/mica-rapide.js?v=souffle-1');
   const {initialize,setVoice}=await import('../assets/vendor/speech/espeak-phonemizer/dist/espeak.mjs');
   await initialize();await setVoice('fr');
   const sources=[],gains=[];
@@ -30,7 +30,8 @@ test('La vraie file de lecture module deux extraits hors ligne et s’arrête im
   assert.equal(sources.length,2);
   assert.equal(gains.length,2);
   assert.equal(sources[0].at,1.015);
-  assert.equal(sources[1].at,1.015+2/1.1+.085);
+  // Les deux extraits fictifs sont silencieux, seule la marge minimale est ajoutée.
+  assert.equal(sources[1].at,1.015+2/1.1+.028);
   assert.equal(gains[1].gain.duration,2/1.1);
   assert.ok(Math.max(...gains[0].gain.values)>Math.max(...gains[1].gain.values));
   assert.notDeepEqual(sources[0].playbackRate.values,sources[1].playbackRate.values);

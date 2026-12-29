@@ -1,5 +1,5 @@
-import {prepareFast} from './mica-rapide.js?v=intonation-1';
-import {preference,configure,frenchVoices,voiceKey,speeds} from './mica-parole.js?v=timbre-1';
+import {prepareFast} from './mica-rapide.js?v=souffle-1';
+import {preference,configure,frenchVoices,voiceKey,speeds} from './mica-parole.js?v=souffle-1';
 import {hasPack,installPack,forgetPack,packSize} from './mica-pack.js?v=continue-1';
 
 export const voiceButton=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6m4-9v12m5-15v18m5-14v10m4-8v6"/></svg>Voix`;
@@ -7,8 +7,11 @@ const demo='Bonjour, moi c’est Mica. On prend un exemple ensemble ?';
 const examples=[
   ['Joie','Avec plaisir !'],
   ['Douceur','On pourra y revenir.'],
-  ['Curiosité','Vous voulez essayer ?']
+  ['Curiosité','Vous voulez essayer ?'],
+  ['Exemple','Vous voulez en savoir plus sur Mehmet ? Je peux vous présenter son parcours et ses activités.']
 ];
+const exampleButton=([label,phrase])=>`<button type="button" class="tone-example" aria-pressed="false" aria-label="${label} · ${phrase}">
+  <svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M3 2L14 8 3 14Z"/></svg>${label}</button>`;
 const mark=`<svg aria-hidden="true" viewBox="0 0 56 34" width="48" height="32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 15v4m5-9v14m5-18v22m5-17v12m5-19v26m5-23v20m5-14v8m5-12v16m5-21v26m5-19v12m5-8v4"/></svg>`;
 const settings=`
   <header>${mark}<h2 id="timbre-title">La voix de Mica</h2>
@@ -20,10 +23,9 @@ const settings=`
       <button type="button" data-tone="device">Appareil</button>
     </div>
     <div class="tone-fast">
-      <p>Mica adapte son ton à chaque phrase. Écoutez la différence ou écrivez votre propre texte.</p>
+      <p>Écoutez les nuances de Mica ou écrivez votre propre phrase.</p>
       <div class="tone-examples" role="group" aria-label="Écouter les intonations de Mica">
-        ${examples.map(([label,phrase])=>`<button type="button" class="tone-example" aria-pressed="false" aria-label="${label} · ${phrase}">
-          <svg aria-hidden="true" viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M3 2L14 8 3 14Z"/></svg>${label}</button>`).join('')}
+        ${examples.slice(0,3).map(exampleButton).join('')}
       </div>
     </div>
     <div class="tone-device">
@@ -37,6 +39,10 @@ const settings=`
       <p class="tone-size">Le moteur gratuit occupe ${packSize} Mo dans ce navigateur. Une fois la page ouverte, il lit vos phrases hors connexion.</p>
       <progress hidden max="100" value="0" aria-label="Chargement de Mica HD"></progress>
       <button type="button" class="tone-remove" hidden>Retirer la voix de cet appareil</button>
+    </div>
+    <div class="tone-breath">
+      <label><input id="tone-breaths" type="checkbox" role="switch">Respirations légères</label>
+      ${exampleButton(examples[3])}
     </div>
       <div class="tone-custom" hidden>
         <label for="tone-sentence">Essayez une phrase à vous</label>
@@ -68,6 +74,7 @@ export function chooseVoice(voice,mode){
   const select=el('select'),info=el('.tone-info'),sample=el('.tone-try'),bar=el('progress');
   const remove=el('.tone-remove'),preview=el('.tone-preview');
   const sentence=el('#tone-sentence');
+  const breaths=el('#tone-breaths');
   const buttons=[...panel.querySelectorAll('.tone-example')];
   let clip;
   function endSample(){
@@ -108,6 +115,8 @@ export function chooseVoice(voice,mode){
     el('.tone-size').hidden=installed;
     remove.hidden=!installed;
     el('.tone-custom').hidden=selected==='device'||(neural&&!installed);
+    el('.tone-breath').hidden=el('.tone-custom').hidden;
+    breaths.checked=settings.breaths;
     preview.hidden=installed||!!busy;
     bar.hidden=!busy;
     const available=!!(globalThis.caches&&globalThis.Worker&&globalThis.WebAssembly&&globalThis.TransformStream&&globalThis.AudioContext&&(installed||globalThis.DecompressionStream));
@@ -138,6 +147,7 @@ export function chooseVoice(voice,mode){
     refresh();
   }
   select.onchange=()=>save({mode:'device',voice:select.value});
+  breaths.onchange=()=>save({breaths:breaths.checked});
   for(const button of panel.querySelectorAll('[data-tone]')){
     button.onclick=()=>{
       selected=button.dataset.tone;
@@ -166,7 +176,8 @@ export function chooseVoice(voice,mode){
     if(!panel.open)return;
     if(state==='idle')for(const button of buttons)button.setAttribute('aria-pressed','false');
     const example=examples[buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true')];
-    const playing=example?'« '+example[1]+' »':'Lecture sur cet appareil';
+    const playing=example===examples[3]?(breaths.checked?'Avec respiration':'Sans respiration'):
+      example?'« '+example[1]+' »':'Lecture sur cet appareil';
     info.textContent=note||(state==='loading'?'Je prépare l’extrait…':state==='speaking'?playing:'');
     refresh();
   });

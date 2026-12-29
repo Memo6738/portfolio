@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
-import {speechPlan,spokenText,mouthTrack,frenchVoices,configure} from '../assets/mica-parole.js?v=timbre-1';
+import {speechPlan,spokenText,mouthTrack,frenchVoices,configure} from '../assets/mica-parole.js?v=souffle-1';
 import {createVoice} from '../assets/mica-voice.js';
 import {prepareFast,instantAudio} from '../assets/mica-rapide.js?v=continue-1';
 import {expandModel,expandReader} from '../assets/mica-compact.js';
@@ -357,6 +357,8 @@ test('Le silence vient de la ponctuation demandée et ses deux bords sont fondus
   assert.ok(linked.subarray(600,-600).every(x=>x>.18),'Pas de silence entre deux mots liés');
   const paused=await read('Marie, Julie.');
   assert.ok(paused.subarray(600,-600).some(x=>x===0),'Virgule respectée');
+  const announced=await read('Marie : Julie.');
+  assert.ok(announced.length>paused.length+.03*24000,'Une annonce laisse plus de temps qu’une simple virgule');
   for(const sample of [linked,paused]){
     let maxStep=0;
     for(let i=1;i<sample.length;i++)maxStep=Math.max(maxStep,Math.abs(sample[i]-sample[i-1]));
