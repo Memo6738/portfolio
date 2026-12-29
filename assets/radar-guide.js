@@ -1,8 +1,9 @@
+import {chooseVoice,voiceButton} from './mica-timbre.js?v=timbre-1';
 import {asSpeech,followUp} from './mica-rebond.js?v=ecoute-2';
 import {converse,previewPlan,isProject,labels,resumeBrief} from './projet-libre.js?v=ecoute-2';
 import {radarPlan} from './mica-pathway.js?v=ecoute-2';
 import {choices,refine,lines} from './entretien.js?v=ecoute-2';
-import {createVoice} from './mica-voice.js?v=ecoute-2';
+import {createVoice} from './mica-voice.js?v=timbre-1';
 import {downloadPlan} from './fiche-projet.js?v=libre-1';
 
 const previous='M20 12H4m7-7-7 7 7 7',arrow='M4 12h16m-7-7 7 7-7 7';
@@ -43,6 +44,7 @@ const shell=`
         <span class="mic-label">Parler à Mica</span>
         <span class="mic-wave" aria-hidden="true">${Array.from({length:29},(_,i)=>`<i style="--height:${[6,10,14,9,15,20,13,8,11,17,23,16,24,29,18,24,16,12,17,24,18,14,8,11,17,10,13,9,6][i]}px"></i>`).join('')}</span>
       </button>
+      <button class="guide-timbre" type="button" aria-haspopup="dialog" aria-label="Régler la voix de Mica">${voiceButton}</button>
       <button class="guide-stop" type="button" hidden><span aria-hidden="true"></span> Arrêter</button>
     </div>
     <p class="guide-signal" role="status" id="mic-info"></p>
@@ -177,7 +179,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     pending=value;
     card.toggleAttribute('data-pending',!!value);
     card.setAttribute('aria-busy',String(!!value));
-    $('.guide-form button').disabled=!!value;
+    $('.guide-timbre').disabled=$('.guide-form button').disabled=!!value;
     if(value){
       mic.disabled=true;signal.hidden=false;
       signal.textContent='Mica réfléchit à votre projet…';
@@ -370,6 +372,7 @@ export function connect({section,stage,stations,select,home,showPanel,cancelHove
     else if(!pack.hidden)signal.textContent='Vous pouvez continuer par écrit.';
     if(!read&&document.activeElement!==input)title.focus({preventScroll:true});
   }
+  $('.guide-timbre').onclick=()=>chooseVoice(voice);
   mic.onclick=()=>{
     if(listeningState==='listening'){voice.finish();return;}
     if(voice.playing()&&voice.conversation()){voice.skip();return;}

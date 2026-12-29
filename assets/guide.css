@@ -269,3 +269,9 @@ body.paused :is(.guide-pick,.guide-result){animation:none}
   .guide-aside{font-size:14px;margin:9px 0 10px;padding-left:10px}
   .guide-shortcuts button{font-size:13px}
 }
+
+.guide-card .guide-timbre{border-radius:16px;border:1px solid #93d6e04a;padding:0 14px;min-height:56px;color:#c8dfef;gap:6px;flex-shrink:0}
+.guide-card .guide-timbre:hover{background:#163749}
+.guide-card:not([data-voice=idle]) .guide-timbre{display:none}
+@media(max-width:820px){.guide-card .guide-timbre{min-height:52px;padding:0 11px}}
+@media(max-width:370px){.guide-card .guide-timbre{padding:0 9px}.guide-timbre svg{display:none}}

@@ -1,8 +1,9 @@
+import {chooseVoice,voiceButton} from './mica-timbre.js?v=timbre-1';
 import {projectPlan} from './mica-pathway.js?v=ecoute-2';
 import {asSpeech} from './mica-rebond.js?v=ecoute-2';
 import {lessonTitle} from './mica-lessons.js?v=conversation-1';
 import {answer,names,tools,conversationAnswer,normalize} from './mica-answers.js?v=conversation-1';
-import {createVoice,mobile} from './mica-voice.js?v=ecoute-2';
+import {createVoice,mobile} from './mica-voice.js?v=timbre-1';
 
 import {isProject,converse,resumeBrief} from './projet-libre.js?v=ecoute-2';
 import {brain} from './mica-intelligence.js?v=ecoute-2';
@@ -41,6 +42,7 @@ panel.innerHTML=`<div class="mica-shell">
   <div class="mica-foot">
     <div class="mica-audio">
       <button type="button" id="mica-play" title="Écouter la dernière réponse"></button>
+      <button type="button" id="mica-timbre-open" aria-label="Régler la voix de Mica" aria-haspopup="dialog">${voiceButton}</button>
       <button type="button" id="mica-sound" aria-pressed="false" title="Lire automatiquement les réponses de Mica">Voix auto<span></span></button>
       <div id="mica-meter" aria-hidden="true">${'<i></i>'.repeat(17)}</div>
       <span id="mica-live">Conversation</span>
@@ -153,11 +155,11 @@ if(mobile)own('guide').textContent='Micro et voix selon les fonctions disponible
 const voice=createVoice({
   optional:(kind,activate)=>{
     const option=own('optional');
-    option.textContent=kind==='mic'?'Télécharger la dictée locale (48 Mo)':'Télécharger la voix locale (110 Mo)';
+    option.textContent=kind==='mic'?'Télécharger la dictée locale (48 Mo)':'Choisir une voix locale';
     option.onclick=activate;
     option.hidden=false;
   },
-  retry:()=>voice.speak(lastAnswer),
+  retry:()=>chooseVoice(voice,'neural'),
   change:updateVoice,
   partial:text=>{input.value=text;sizeInput();input.scrollTop=input.scrollHeight;},
   submit:text=>{
@@ -172,6 +174,7 @@ function interrupt(){
   }
   voice.stop();sizeInput();
 }
+own('timbre-open').onclick=()=>chooseVoice(voice);
 sound.onclick=()=>{
   toggleAuto(!autoVoice);
   if(autoVoice){
@@ -450,7 +453,7 @@ function sizeInput(){
   input.style.height='auto';
   input.style.height=Math.min(98,input.scrollHeight)+'px';
   send.disabled=!!pending||input.readOnly||!input.value.trim();
-  play.disabled=mic.disabled=!!pending;
+  own('timbre-open').disabled=play.disabled=mic.disabled=!!pending;
 }
 async function projectReply(q,signal,backup){
   if(!portfolio||!window.MCA?.showProject)return;
