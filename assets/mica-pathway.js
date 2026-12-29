@@ -108,6 +108,20 @@ function content(keys,sector,flags){
     tasks.claude=['Résumer le document','Retirez les noms et coordonnées. Vérifiez chaque point du résumé en retrouvant le passage correspondant.',
       'Résume ce document en cinq points. Pour chacun, indique le passage qui le justifie. Sépare les faits établis des questions encore ouvertes.'];
   }
+  // Le niveau influe sur le geste à faire, y compris dans le PDF et les réponses de Mica.
+  if(flags.level==='start'||flags.level==='challenge'){
+    const exercises={
+      chatgpt:['Commencez par trois phrases fictives. Relisez le résultat à voix haute.','Testez deux formulations. Écartez tout ajout sans source, puis justifiez le ton retenu.'],
+      gemini:visual?['Créez un seul visuel. Vérifiez sur téléphone que le titre reste lisible.','Comparez deux cadrages sur téléphone. Gardez celui dont le message se comprend sans légende.']:
+        ['Répétez la première minute à voix haute avec une seule diapositive.','Chronométrez une répétition, puis défendez votre point principal face à une objection.'],
+      claude:['Masquez les noms et contrôlez un élément à la fois sur le document original.','Testez un document avec une exception en annexe. Vérifiez que la réponse en tient compte.'],
+      mistral:['Sur une seule page fictive, comparez le premier champ extrait avec l’original.','Testez deux mises en page et un scan peu lisible. Isolez les erreurs avant tout import.'],
+      copilot:['Saisissez deux lignes fictives dans Excel. Vérifiez le résultat à la main.','Testez trois cas dans Excel, dont une cellule vide et un doublon. Contrôlez chaque résultat.'],
+      perplexity:['Choisissez un fait. Ouvrez le premier lien pour vérifier la date et le contexte.','Confrontez deux sources qui se contredisent. Vérifiez les dates et les méthodes de calcul.'],
+      n8n:['Simulez une seule entrée fictive. Arrêtez le test avant tout envoi ou publication.','Rejouez deux fois la même entrée. Vérifiez que la validation reste obligatoire et qu’il n’y a aucun doublon.']
+    };
+    for(const k of keys)tasks[k][1]=exercises[k][Number(flags.level==='challenge')];
+  }
   return tasks;
 }
 
@@ -232,6 +246,11 @@ export function radarPlan(input) {
   flags.follow=route.includes('n8n')&&route.includes('copilot')&&!route.includes('mistral');
   flags.offers=/\bdevis\b/.test(clean);
   flags.summary=/\b(resum\w*|synthese|synthetis\w*|compte rendu|reunion)\b/.test(clean);
+  return projectPlan(route,flags);
+}
+
+// Les choix du dialogue n'acceptent que des outils connus et des critères prédéfinis.
+export function projectPlan(route,flags){
   const tasks=content(route,null,flags);
   const steps=route.map(tool=>{
     const [title,action,prompt]=tasks[tool];

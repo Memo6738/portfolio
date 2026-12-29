@@ -234,7 +234,8 @@ async function makePilot(renderer) {
     model.root.scale.setScalar(.41*show);
     model.root.position.set(.03,-.12+.05*Math.sin(t*2.26)-.26*(1-show),.06);
     model.root.rotation.set(.03+y*.13,-.11+.18*x-.94*(1-show),.042*Math.sin(t*1.72));
-    animate(t,{x,y},0,{wave:greet});
+    const pose=!calm&&window.MCA?.guidePose;
+    animate(t,{x,y},0,{wave:pose?0:greet,...pose});
   }};
 }
 

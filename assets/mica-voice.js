@@ -1,7 +1,10 @@
 // Aucun flux vocal ne quitte le navigateur. Le modèle français est chargé à la demande.
 const asset=path=>new URL(path,import.meta.url).href;
 const clamp=x=>Math.min(1,Math.max(0,x));
-let library,phrases;
+let library,phrases,interview;
+function interviewClips(){
+  return interview??=fetch(asset('./voix/projet/questions.json?v=ecoute-1')).then(r=>r.json()).catch(e=>{interview=null;throw e;});
+}
 async function dictionary(){
   if(!phrases)phrases=fetch(asset('./voix/phrases.json?v=conversation')).then(res=>res.json())
     .catch(error=>{phrases=null;throw error;});
@@ -58,7 +61,7 @@ function articulation(clip,time){
 const device=globalThis.navigator||{};
 export const mobile=!!(device.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mobile/i.test(device.userAgent)||
   (device.maxTouchPoints>1&&/Macintosh|Linux/.test(device.userAgent)));
-export function createVoice({change,partial,submit,optional,retry}){
+export function createVoice({change,partial,submit,optional,retry,guided=false}){
   let audio,worklet,model,retire,seq=0,state='idle',clips=[],abort,meter=0;
   let session=false,resumeTimer;
   let lastPartial='',recorder,stream,processor,source,deadline,finishTimer,micLevel=0;
@@ -291,7 +294,7 @@ export function createVoice({change,partial,submit,optional,retry}){
     else stop();
     const id=seq;
     set('loading');
-    if(mobile&&!localVoice){
+    if(!guided&&mobile&&!localVoice){
       try{await deviceSpeak(text,id);}
       catch{if(id===seq)offer('voice');}
       return;
@@ -300,10 +303,11 @@ export function createVoice({change,partial,submit,optional,retry}){
     const {signal}=abort;
     try{
       const ctx=prepare();
-      const bank=await dictionary();
+      const bank=await (guided?interviewClips():dictionary());
       if(id!==seq)return;
       const parts=text.split(/\n\n+/);
       if(parts.some(part=>!Object.hasOwn(bank,part.trim()))){
+        if(guided)throw Error('question indisponible');
         sayNew(text,id,ctx);
         return;
       }
@@ -376,7 +380,10 @@ export function createVoice({change,partial,submit,optional,retry}){
     const id=seq;
     clearTimeout(retire);
     try{
-      if(mobile&&!localMic){await deviceListen(id);return;}
+      if((mobile||guided)&&!localMic){
+        if(guided)prepare();
+        await deviceListen(id);return;
+      }
       const ctx=prepare();
       if(!resuming)set('engine');
       deadline=setTimeout(()=>stop('Le chargement est trop long. Vérifiez la connexion et réessayez.'),120000);

@@ -67,6 +67,14 @@ Un atelier de poterie fictif à Haguenau relie les cinq exercices. La fenêtre a
 - Le modèle 3D de Mica est chargé à la demande. En l’absence de WebGL, le portrait et les logos utilisent des tracés SVG. Les exercices restent utilisables au clavier et avec les animations interrompues.
 - Lancer `node --test tests/guide.mjs tests/labo.mjs` après toute modification des parcours, des libellés ou des liens de la fiche.
 
+## Entretien vocal sur le radar
+
+- En mode « Par projet », « Parler à Mica » lance une conversation. Les saisies ordinaires et les quatre exemples conservent leur accès direct à une fiche. « Affiner avec Mica » reprend la proposition.
+- Le navigateur vérifie la disponibilité de la dictée française embarquée. À défaut, le visiteur peut charger Vosk (environ 48 Mo) ou continuer par écrit. Aucune reconnaissance vocale distante. Le micro est mis en pause pendant la lecture et libéré à la fin, à l’arrêt, hors de la zone de dialogue ou quand le visiteur ouvre le panneau de Mica.
+- Les transcriptions provisoires actualisent le tracé. Seules les réponses validées font avancer les questions. Le texte en cours et les retours en arrière restent en mémoire le temps du dialogue. Seuls les choix pédagogiques sont transmis à la fiche et au panneau de Mica.
+- Les questions de `assets/entretien.js` ont leur voix et leurs repères de synchronisation dans `assets/voix/projet/`. Les extraits ont été générés localement avec la voix de Mica de `assets/mica-synth.js`. Le visiteur reçoit les courtes répliques utiles à son parcours. Toute nouvelle réplique doit avoir son extrait et ses repères.
+- Tester avec `node --test tests/entretien.mjs tests/guide.mjs tests/labo.mjs`, puis contrôler les autorisations, l’arrêt, la reprise automatique, le parcours et sa fiche.
+
 ## Dernière mise à jour
 
 23 décembre 2026 — Refonte de l’accueil et des cinq services. Contrôle dans Chrome sur ordinateur et en simulation mobile, avec vérification des liens du radar, des ateliers, de Mica et des interactions de la galerie.
@@ -74,3 +82,5 @@ Un atelier de poterie fictif à Haguenau relie les cinq exercices. La fenêtre a
 27 décembre 2026 — Ajout du laboratoire et des accompagnements de Mica. Vérification du clavier, du mode sans WebGL et des cinq parcours avec Chrome en simulation mobile et sur ordinateur.
 
 29 décembre 2026 — Ajout du radar guidé, de la fiche PDF locale et de la reprise du parcours avec Mica. Vérification dans Chrome sur ordinateur et en simulation mobile.
+
+29 décembre 2026 — Entretien vocal sur le radar. Contrôle de la dictée Vosk sur trois extraits synthétiques en français, des échanges simulés dans Chrome, des commandes d’arrêt et de la saisie de secours.
