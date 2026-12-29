@@ -1,3 +1,4 @@
+import {wantsRecap,wantsAdvice} from './mica-rebond.js?v=ecoute-2';
 import {card,normalize,names,mentions} from './mica-answers.js?v=conversation-1';
 
 // Les précisions restent en mémoire uniquement le temps de la discussion.
@@ -262,6 +263,30 @@ export function explore(input,context,sector,memo){
   const fresh=!old||kind&&kind!==old.kind&&kind!=='productivity'&&!(old.learn&&kind==='auto');
   const f=fresh?{kind,auto:kind==='auto',learn:kind==='learn',omit:{},questions:0}:{...old,omit:{...old.omit}};
   const reply=(text,choices,extra)=>fromThread(text,choices,subject(f).key,extra);
+  // Une parenthèse ne consomme aucune des trois questions de découverte.
+  if(!fresh&&f.phase&&!['offer','sample','done'].includes(f.phase)){
+    const pending=question(f,memo.polite);
+    const recap=wantsRecap(q);
+    const advice=wantsAdvice(q)&&!/^(?:je (?:ne )?sais pas|aucune idee)$/.test(q);
+    if(pending&&(recap||advice||/^(?:et |mais )?(?:pourquoi (?:tu|vous)|pourquoi cette question|a quoi ca sert|j ai pas compris|je (?:ne )?comprends pas|un exemple|ca change quoi)/.test(q))){
+      const [,again,options]=pending;
+      const examples={
+        work:f.learn?'Je partirais d’une tâche que tout le groupe connaît. Chacun pourra vérifier le résultat sur un exemple.':'Un bon test est de repenser à hier. Quelle tâche a obligé à recopier la même information deux fois ?',
+        business:'Pour un restaurant, je mettrais le menu et la réservation en premier. Pour un artisan, je montrerais des chantiers et une demande de devis.',
+        aim:'Une personne prête à réserver doit pouvoir le faire dès l’accueil. Si elle hésite, des photos ou des exemples peuvent l’aider à choisir.',
+        slot:'S’il reste des tables le midi, on peut montrer le plat du jour en fin de matinée. Le soir, on peut plutôt proposer une réservation.',
+        public:'Pour des habitués, je présenterais une nouveauté. Pour un nouveau client, je montrerais ce qui vaut le déplacement.',
+        app:f.kind==='promotion'?'Je commencerais là où les clients réagissent déjà. Quelques demandes récentes donnent souvent un meilleur indice que le nombre d’abonnés.':'Je partirais de l’outil déjà utilisé. Si les informations arrivent par mail, on peut préparer le suivi à partir du dernier échange.',
+        level:'Une première séance peut partir d’un exemple guidé. Si les bases sont acquises, on peut plutôt chercher les erreurs dans une réponse.',
+        specific:'S’il faut souvent réécrire la même chose, on peut préparer un brouillon. Si les messages s’accumulent, je commencerais par le tri.'
+      };
+      const goal=subject(f).goal;
+      const group=f.group&&/^\d+$/.test(f.group)?' pour '+f.group+' '+(f.role||'personnes'):'';
+      const details=goal+(f.business?' pour '+businessName(f,memo.polite):'')+group+(f.app&&f.app!=='none'?' avec '+f.app:'');
+      const lead=recap?'On cherche à '+details+'.':examples[f.phase];
+      if(lead)return reply(lead+(lead.endsWith('?')?'':' '+again),[...options,'Passer ce détail']);
+    }
+  }
   if(!fresh&&no.test(q)){
     if(f.phase==='level')f.level='start';
     else if(f.phase==='app')f.app='none';

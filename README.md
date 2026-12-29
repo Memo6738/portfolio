@@ -12,6 +12,10 @@ Pour essayer les questions de suivi, dites « Je tiens un restaurant et je voudr
 
 Mica choisit ses questions en fonction des informations déjà données. Le guide peut notamment aider à préciser un projet de site, une formation en équipe, une automatisation ou une publication. Il tient compte des formulations récentes pour limiter les répétitions. La commande « Répète » permet toujours de relire la dernière réponse à l’identique.
 
+Dans le [mode par projet du radar](https://memo6738.github.io/portfolio/#projet), essayez « Je reçois 40 factures PDF par semaine dans Excel et je veux préparer des relances ». Demandez « Pourquoi cette question ? » ou « Un conseil ? ». Une suggestion n’est retenue qu’après confirmation. « On en est où ? » résume les points retenus et « Passer » permet de laisser une question de côté. Vous pouvez aussi corriger le tableur ou ajuster un délai déjà indiqué, par exemple « Deux jours de moins ».
+
+Ces échanges fonctionnent aussi en mode guide, sans modèle génératif. Les précisions restent sur la page. Pour le parcours vocal du radar, Mica utilise la voix française locale de l’appareil quand elle est disponible. Sinon, les questions s’affichent à l’écran.
+
 Exemple de conversation à essayer dans l’ordre
 
 1. « Je dois relancer un client qui ne répond plus à mon devis depuis dix jours. »

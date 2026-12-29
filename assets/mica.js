@@ -1,9 +1,11 @@
+import {projectPlan} from './mica-pathway.js?v=ecoute-2';
+import {asSpeech} from './mica-rebond.js?v=ecoute-2';
 import {lessonTitle} from './mica-lessons.js?v=conversation-1';
-import {answer,names,tools,conversationAnswer} from './mica-answers.js?v=conversation-1';
-import {createVoice,mobile} from './mica-voice.js?v=libre-1';
+import {answer,names,tools,conversationAnswer,normalize} from './mica-answers.js?v=conversation-1';
+import {createVoice,mobile} from './mica-voice.js?v=ecoute-2';
 
-import {isProject,converse} from './projet-libre.js?v=libre-1';
-import {brain} from './mica-intelligence.js?v=libre-1';
+import {isProject,converse,resumeBrief} from './projet-libre.js?v=ecoute-2';
+import {brain} from './mica-intelligence.js?v=ecoute-2';
 const root=new URL('../',import.meta.url);
 const course=document.querySelector('.course-orb')?.dataset.tool;
 const portfolio=document.body.classList.contains('portfolio');
@@ -49,7 +51,7 @@ panel.innerHTML=`<div class="mica-shell">
     <button hidden type="button" id="mica-optional"></button>
     <form id="mica-form" autocomplete="off">
       <button type="button" id="mica-mic" aria-label="Parler à Mica" title="Parler à Mica · 48 Mo au premier usage"></button>
-      <textarea id="mica-input" autofocus rows="1" maxlength="1200" aria-label="Votre question à Mica" placeholder="Posez votre question…" spellcheck="false" required></textarea>
+      <textarea id="mica-input" autocomplete="off" autofocus rows="1" maxlength="1200" aria-label="Votre question à Mica" placeholder="Posez votre question…" spellcheck="false" required></textarea>
       <button id="mica-send" type="submit" disabled aria-label="Envoyer la question">${icon('M12 20V4m-7 7 7-7 7 7')}</button>
     </form>
     <div class="mica-privacy">
@@ -450,17 +452,29 @@ function sizeInput(){
   send.disabled=!!pending||input.readOnly||!input.value.trim();
   play.disabled=mic.disabled=!!pending;
 }
-async function projectReply(q,signal){
-  if(!portfolio||!window.MCA?.showProject||!context.inquiry&&!isProject(q,true))return;
-  if(/^(?:merci|bonjour|quel tarif|contact|combien|vos tarifs|qui est|autre projet|quels services|voir le programme|créer mon parcours|tester le réseau)/i.test(q))return;
-  const state=await converse(context.inquiry,q,{signal,force:true});
+async function projectReply(q,signal,backup){
+  if(!portfolio||!window.MCA?.showProject)return;
+  const text=normalize(q);
+  const edit=context.flags?.brief&&/^(?:finalement|en fait|plutot|remplace|je corrige|non plutot|modifie|ajoute|je voulais dire|je prefere|sans |je change)/.test(text);
+  let current=context.inquiry;
+  if(!current&&edit)current=resumeBrief(projectPlan(context.steps,context.flags));
+  if(!current&&!isProject(q,true))return;
+  if(text==='tester le reseau')return;
+  if(/^(?:autre projet|nouveau projet|on recommence|recommence|recommencer|creer mon parcours)$/.test(text)){
+    return {text:'On repart de zéro. Quelle tâche aimeriez-vous simplifier ?',chips:[],links:[],context:{inquiry:{id:'goal'}}};
+  }
+  if(/^(?:merci|bonjour|quel tarif|contact|combien|vos tarifs|qui est|quels services|voir le programme|comment (?:te |le )?contacter)|\b(?:tarifs?|ca coute|quel prix|donnees personnelles|confidentialite|contacter mehmet|demander un devis)\b/.test(text)){
+    if(current?.id!=='free')return;
+    return {...backup,inquiry:current,context:{inquiry:current},chips:['Reprendre mon projet']};
+  }
+  const state=await converse(current,q,{signal,force:true});
   if(!['free','ready'].includes(state.id))return;
   const ready=state.id==='ready';
   const steps=state.plan?.steps||[];
-  const result=ready?'Voici l’ordre proposé. '+steps.map(s=>s.title+' avec '+s.name).join(', ')+'.':state.question;
+  const result=ready?[state.aside,'Voici l’ordre proposé. '+steps.map(s=>s.title+' avec '+s.name).join(', ')+'.'].filter(Boolean).join(' '):asSpeech(state);
   const options=ready?['Mon récapitulatif','Un exemple concret ?']:
-    [...state.options,...(steps.length?['Voir mon parcours']:[])];
-  return {text:result,generated:state.generated,adapted:true,inquiry:state,
+    [...state.options,...(!state.recommend?['Un conseil ?']:[]),...(steps.length?['Voir mon parcours']:[])];
+  return {text:result,generated:state.generated&&!state.detour,adapted:true,inquiry:state,
     links:[[ready?'Voir le parcours sur le radar':'Continuer sur le radar','#projet']],chips:options,
     context:ready?{key:steps[0].tool,index:0,steps:steps.map(s=>s.tool),flags:state.plan.flags}:{inquiry:state}};
 }
@@ -488,7 +502,7 @@ async function ask(raw,spoken=false,fromLink=false){
   try{
     if(backup.end)response=backup;
     else if(repeat)response={...lastReply,context:lastReply.context||context,end:false};
-    else response=await projectReply(q,controller.signal)||await intelligence.ask(q,context,controller.signal,backup,spoken);
+    else response=await projectReply(q,controller.signal,backup)||await intelligence.ask(q,context,controller.signal,backup,spoken);
   }catch{unavailable=true;}
   clearTimeout(slow);
   if(controller.signal.aborted||turn!==request||pending!==controller)return;

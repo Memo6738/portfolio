@@ -304,7 +304,7 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     else stop();
     const id=seq;
     set('loading');
-    if(!guided&&(mobile||custom)&&!localVoice){
+    if((custom||!guided&&mobile)&&!localVoice){
       try{await deviceSpeak(text,id);}
       catch{if(id===seq)offer('voice');}
       return;
