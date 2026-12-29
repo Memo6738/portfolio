@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
 import {speechPlan,spokenText,mouthTrack,frenchVoices,configure} from '../assets/mica-parole.js?v=timbre-1';
 import {createVoice} from '../assets/mica-voice.js';
-import {prepareFast,instantAudio} from '../assets/mica-rapide.js?v=direct-1';
-import {installPack,packSize} from '../assets/mica-pack.js';
+import {prepareFast,instantAudio} from '../assets/mica-rapide.js?v=continue-1';
+import {expandModel,expandReader} from '../assets/mica-compact.js';
+import {installPack,packSize,packMode,fileURL} from '../assets/mica-pack.js';
 
 const voices=[
   {name:'France compact',default:true,lang:'fr-FR',localService:true},
@@ -85,8 +86,8 @@ test('Le module HD ne télécharge que des ressources fixes et de la taille anno
   })});
   stub(t,'fetch',()=>assert.fail('Cache déjà rempli'));
   await installPack(new AbortController().signal,()=>{});
-  assert.equal(files.length,7);
-  assert.ok(files.every(file=>file.pathname.includes('/vendor/speech/')&&!file.search));
+  assert.equal(files.length,3);
+  assert.ok(files.every(file=>file.pathname.includes('/vendor/speech/compact/')&&!file.search));
   assert.equal(Math.round(files.reduce((sum,file)=>sum+statSync(file).size,0)/1e6),packSize);
   const wav=readFileSync(new URL('../assets/voix/extrait-mica-hd.wav',import.meta.url));
   assert.equal(wav.toString('ascii',0,4),'RIFF');
@@ -105,12 +106,12 @@ test('Un chargement interrompu est nettoyé sans laisser de voix à moitié inst
 });
 
 const rapidFiles=ext=>new URL('../assets/voix/rapide.'+ext,import.meta.url);
-test('Les extraits HD et leurs repères labiaux tiennent dans moins de 5 Mo',()=>{
+test('Les extraits HD et leurs repères labiaux tiennent dans moins de 5,1 Mo',()=>{
   const audio=readFileSync(rapidFiles('bin'));
   const book=readFileSync(rapidFiles('json'));
-  assert.ok(audio.length+book.length<5000000);
+  assert.ok(audio.length+book.length<5100000);
   const entries=Object.values(JSON.parse(book));
-  assert.equal(entries.length,175);
+  assert.equal(entries.length,258);
   let offset=0;
   for(const [start,len,marks] of entries){
     assert.equal(start,offset);
@@ -141,9 +142,12 @@ test('HD rapide utilise deux fichiers fixes, y compris pour un échange personna
   const ctl=new AbortController();
   const read=(text,state)=>instantAudio(ctx,text,state,ctl.signal);
   await Promise.all([prepareFast(),prepareFast()]);
-  assert.deepEqual(calls,['json','bin'].map(ext=>rapidFiles(ext).href+'?v=direct-1'));
+  assert.deepEqual(calls,['json','bin'].map(ext=>rapidFiles(ext).href+'?v=continue-1'));
   const hi="Salut ! Qu'est-ce qui te prend le plus de temps en ce moment ?";
   assert.equal((await read(hi)).length,1);
+  assert.equal((await read('On attend 23 jours avant de continuer.')).length,1);
+  assert.equal((await read('On adapte le ton pour votre équipe.')).length,1);
+  assert.equal((await read('La diffusion se fera sur Instagram.')).length,1);
   const question='Pour les 40 factures, dans quel cas faut-il bloquer la relance ?';
   const state={id:'free',slot:'block',facts:{follow:true,item:'factures'},question};
   const aside='On bloque la relance si la facture est réglée.';
@@ -155,4 +159,67 @@ test('HD rapide utilise deux fichiers fixes, y compris pour un échange personna
   ctl.abort();
   assert.equal(await read(hi),undefined);
   assert.equal(calls.length,2);
+});
+
+test('Le modèle, le timbre et le lecteur sont restaurés sans perte à partir des 64 Mo',async t=>{
+  stub(t,'fetch',()=>assert.fail('Toutes les données de synthèse doivent déjà être locales'));
+  const load=async file=>new Response(readFileSync(new URL(fileURL('compact/'+file))));
+  const original=file=>readFileSync(new URL(fileURL(file)));
+  const graph=await expandModel(load);
+  assert.ok(original('kokoro-q8.bin').equals(graph));
+  const read=await expandReader(load);
+  for(const name of ['mica.bin','vocab.json','ort-wasm-simd-threaded.wasm','espeak-phonemizer/dist/wasm/espeak-ng.wasm']){
+    assert.ok(original(name).equals(new Uint8Array(await read(name).arrayBuffer())),name);
+  }
+  const dict='espeak-phonemizer/dist/data/';
+  const master=JSON.parse(original(dict+'manifest.json')).data.files;
+  const source=original(dict+'data.data');
+  const current=(await read(dict+'manifest.json').json()).data.files;
+  const fr=Buffer.from(await read(dict+'data.data').arrayBuffer());
+  assert.ok(current.fr_dict&&current['lang/roa/fr']);
+  for(const [name,{offset,length}] of Object.entries(current)){
+    const before=master[name].offset;
+    assert.ok(fr.subarray(offset,offset+length).equals(source.subarray(before,before+length)),name);
+  }
+  assert.equal(packSize,64);
+});
+
+test('Les anciens utilisateurs de Mica HD ne rechargent rien',async t=>{
+  const original=['mica.bin','vocab.json','espeak-phonemizer/dist/wasm/espeak-ng.wasm',
+    'espeak-phonemizer/dist/data/manifest.json','espeak-phonemizer/dist/data/data.data',
+    'ort-wasm-simd-threaded.wasm','kokoro-q8.bin'];
+  stub(t,'caches',{has:async name=>name.endsWith('-v1'),open:async()=>({
+    keys:async()=>original.map(file=>({url:fileURL(file)}))
+  })});
+  stub(t,'fetch',()=>assert.fail('La voix est déjà installée'));
+  assert.equal(await packMode(),'original');
+  await installPack(new AbortController().signal,()=>assert.fail('Aucun téléchargement'));
+});
+
+test('Une erreur de synthèse en HD continue ne change jamais de voix',async t=>{
+  stub(t,'document',{hidden:false});
+  stub(t,'fetch',()=>assert.fail('La synthèse ne doit rien transmettre'));
+  let systemCalls=0,workerCalls=0;
+  stub(t,'speechSynthesis',{getVoices:()=>voices,speak:()=>systemCalls++,cancel(){}});
+  stub(t,'SpeechSynthesisUtterance',class {});
+  stub(t,'AudioContext',class {state='running';});
+  stub(t,'Worker',class {
+    postMessage(data){
+      if(data.text){
+        workerCalls++;
+        queueMicrotask(()=>this.onmessage({data:{id:data.id,error:true}}));
+      }
+    }
+    terminate(){}
+  });
+  const updates=[];
+  configure({mode:'neural'});
+  t.after(()=>configure({mode:'auto'}));
+  const voice=createVoice({change:(state,note)=>updates.push([state,note])});
+  await voice.speak('Mon texte entièrement inédit pour Victor.');
+  assert.equal(workerCalls,1);
+  assert.equal(systemCalls,0);
+  assert.equal(voice.playing(),false);
+  assert.match(updates.at(-1)[1],/indisponible/);
+  voice.releaseVoice();
 });

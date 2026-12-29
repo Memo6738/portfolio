@@ -433,3 +433,9 @@ html:has(#mica-panel[open]){overflow:hidden}
 @media(max-width:400px){
   #mica-timbre [data-tone]{font-size:12px;padding:2px 0}
 }
+
+#mica-timbre .tone-custom{margin-top:16px}
+#mica-timbre #tone-sentence{width:100%;box-sizing:border-box;min-height:46px;color:#edfffd;
+  background:#041625b8;border:1px solid #aff1ff42;border-radius:12px;padding:8px 11px;font:400 16px/1.35 Geist,Arial,sans-serif}
+#mica-timbre .tone-custom[hidden]{display:none}
+#mica-timbre .tone-custom+progress[hidden]{display:none}

@@ -1,6 +1,6 @@
 // Deux ressources fixes, identiques pour tous les visiteurs. L'index et le choix
 // des extraits sont locaux. Aucun chargement par phrase ou par sujet.
-const staticFile=file=>new URL('./voix/rapide.'+file+'?v=direct-1',import.meta.url);
+const staticFile=file=>new URL('./voix/rapide.'+file+'?v=continue-1',import.meta.url);
 const clean=s=>s.trim().replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/ +([?!.,])/g,'$1');
 const shortQuestions={
   goal:'Qu’est-ce que vous voulez faire en premier ?',

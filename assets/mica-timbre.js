@@ -1,6 +1,6 @@
-import {prepareFast} from './mica-rapide.js?v=direct-1';
+import {prepareFast} from './mica-rapide.js?v=continue-1';
 import {preference,configure,frenchVoices,voiceKey,speeds} from './mica-parole.js?v=timbre-1';
-import {hasPack,installPack,forgetPack,packSize} from './mica-pack.js?v=timbre-1';
+import {hasPack,installPack,forgetPack,packSize} from './mica-pack.js?v=continue-1';
 
 export const voiceButton=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 9v6m4-9v12m5-15v18m5-14v10m4-8v6"/></svg>Voix`;
 const demo='Bonjour, moi c’est Mica. On prend un exemple ensemble ?';
@@ -11,11 +11,11 @@ const settings=`
   <div class="tone-block">
     <div class="tone-modes" role="group" aria-label="Moteur de lecture">
       <button type="button" data-tone="auto">HD rapide</button>
+      <button type="button" data-tone="neural">HD continue</button>
       <button type="button" data-tone="device">Appareil</button>
-      <button type="button" data-tone="neural">HD complète</button>
     </div>
     <div class="tone-fast">
-      <p>La page charge 4,1 Mo de phrases en HD. Pour une réponse inédite, Mica utilise la voix française de l’appareil si elle est disponible.</p>
+      <p>Les phrases courantes sont prêtes avec la page (5,1 Mo). Pour garder la voix de Mica sur toutes les réponses, choisissez HD continue. Sinon, l’appareil lit les textes inédits.</p>
     </div>
     <div class="tone-device">
       <label for="tone-voice">Voix française</label>
@@ -23,9 +23,13 @@ const settings=`
       <p class="tone-detail"></p>
     </div>
     <div class="tone-neural" hidden>
-      <p>Même voix pour les réponses inédites. La synthèse sur cet appareil peut être lente.</p>
+      <p>Mica garde sa voix, même avec votre prénom ou les détails de votre projet. Une phrase inédite peut prendre plusieurs secondes.</p>
       <button type="button" class="tone-preview">Écouter avant de charger</button>
-      <p class="tone-size">Environ ${packSize} Mo à charger une fois et à garder dans ce navigateur.</p>
+      <p class="tone-size">Le moteur gratuit occupe ${packSize} Mo dans ce navigateur. Une fois la page ouverte, il lit vos phrases hors connexion.</p>
+      <div class="tone-custom" hidden>
+        <label for="tone-sentence">Essayez une phrase à vous</label>
+        <input id="tone-sentence" type="text" maxlength="96" spellcheck="false" autocomplete="off" autocorrect="off" value="Léa, rendez-vous jeudi à 15 h.">
+      </div>
       <progress hidden max="100" value="0" aria-label="Chargement de Mica HD"></progress>
       <button type="button" class="tone-remove" hidden>Retirer la voix de cet appareil</button>
     </div>
@@ -54,6 +58,7 @@ export function chooseVoice(voice,mode){
   const el=sel=>panel.querySelector(sel);
   const select=el('select'),info=el('.tone-info'),sample=el('.tone-try'),bar=el('progress');
   const remove=el('.tone-remove'),preview=el('.tone-preview');
+  const sentence=el('#tone-sentence');
   let clip;
   function endSample(){
     if(!clip)return;
@@ -92,12 +97,13 @@ export function chooseVoice(voice,mode){
     el('.tone-neural').hidden=!neural;
     el('.tone-size').hidden=installed;
     remove.hidden=!installed;
+    el('.tone-custom').hidden=!installed;
     preview.hidden=installed||!!busy;
     bar.hidden=!busy;
-    const available=!!(globalThis.caches&&globalThis.Worker&&globalThis.WebAssembly&&globalThis.TransformStream);
+    const available=!!(globalThis.caches&&globalThis.Worker&&globalThis.WebAssembly&&globalThis.TransformStream&&globalThis.AudioContext&&(installed||globalThis.DecompressionStream));
     if(neural&&!available)info.textContent='Ce navigateur ne permet pas de garder Mica HD. Utilisez la voix de l’appareil.';
     sample.disabled=neural?(!checked||!available):selected==='device'&&!select.options.length;
-    sample.textContent=busy?'Annuler le chargement':voice.playing()?'Arrêter l’extrait':neural&&!installed?'Charger Mica HD · '+packSize+' Mo':'Écouter un extrait';
+    sample.textContent=busy?'Annuler le chargement':voice.playing()?'Arrêter l’extrait':neural?(installed?'Écouter ma phrase':'Activer HD continue · '+packSize+' Mo'):'Écouter un extrait';
   }
   function voices(){
     const options=frenchVoices(system);
@@ -128,7 +134,8 @@ export function chooseVoice(voice,mode){
       if(selected!=='neural'||installed){
         save({mode:selected});
         if(selected!=='neural')voice.releaseVoice();
-        if(selected==='auto')prepareFast();
+        if(selected!=='device')prepareFast();
+        if(selected==='neural')try{voice.prime();}catch{}
       }
       else{voice.stop();info.textContent='';refresh();}
     };
@@ -170,16 +177,23 @@ export function chooseVoice(voice,mode){
         if(!panel.open||owner.signal.aborted)return;
         installed=true;
         configure({mode:'neural'});
+        prepareFast();
         try{voice.prime();}catch{/* Un nouvel essai reste possible avec le bouton de lecture. */}
-        info.textContent='Mica HD est activée. Écoutez un essai produit sur cet appareil.';
+        info.textContent='HD continue est activée pour le chat et le radar.';
       }catch{
         if(panel.open)info.textContent=owner.signal.aborted?'Chargement annulé.':'Chargement impossible. Vérifiez la connexion et l’espace disponible.';
       }finally{busy=null;refresh();}
       return;
     }
     save({mode:selected});
-    voice.speak(demo);
+    const custom=sentence.value.trim();
+    if(selected==='neural'&&!custom){sentence.focus();info.textContent='Écrivez votre phrase à écouter.';return;}
+    voice.speak(selected==='neural'?custom:demo);
   };
+  sentence.onkeydown=e=>{
+    if(e.key==='Enter'&&!e.isComposing){e.preventDefault();sample.click();}
+  };
+  sentence.oninput=()=>{if(voice.playing())voice.stop();};
   remove.onclick=async()=>{
     save({mode:'auto'});
     voice.releaseVoice();prepareFast();
@@ -196,7 +210,7 @@ export function chooseVoice(voice,mode){
     if(!panel.open)return;
     installed=ready;checked=true;
     if(!ready&&preference().mode==='neural'){configure({mode:'auto'});selected='auto';prepareFast();}
-    if(selected==='neural'&&installed)configure({mode:'neural'});
+    if(selected==='neural'&&installed){configure({mode:'neural'});prepareFast();try{voice.prime(false);}catch{}}
     refresh();
   });
 }
