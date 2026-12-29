@@ -299,3 +299,90 @@ test('La lecture reste disponible pendant le chargement de la grande banque et r
     await Promise.all([pending,retry]);
   }
 });
+
+test('Le prénom et le bonjour tiennent en une prise, y compris sans accents',async t=>{
+  const {initialize,setVoice}=await import('../assets/vendor/speech/espeak-phonemizer/dist/espeak.mjs');
+  await initialize();await setVoice('fr');
+  const files=[];
+  stub(t,'fetch',async url=>{
+    files.push(url.pathname.split('/').pop());
+    return new Response(readFileSync(url));
+  });
+  const reader=await import('../assets/mica-rapide.js?prenoms');
+  await reader.prepareFast(true);
+  const loaded=[...files];
+  const ctx=audioContext();
+  const inputs=[];
+  const decode=ctx.decodeAudioData;
+  ctx.decodeAudioData=bits=>{inputs.push(bits);return decode(bits);};
+  const signal=new AbortController().signal;
+  const read=text=>reader.instantAudio(ctx,text,null,signal,true);
+  for(const name of ['Chloé','Ayşe','Raphaël','Jean-Baptiste','Mehmet Can','Nathan','Anaïs']){
+    const count=inputs.length;
+    const clips=await read('Bonjour, '+name+' !');
+    assert.equal(inputs.length-count,1,name+' doit être prononcé sans raccord interne');
+    assert.equal(clips.length,1);
+    const plain=name.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+    const same=await read('Bonjour '+plain+' !');
+    assert.equal(same[0].buffer,clips[0].buffer);
+  }
+  assert.equal(new Set(inputs.map(b=>Buffer.from(b).toString('base64'))).size,7);
+  const count=inputs.length;
+  const [recall]=await read('Tu t’appelles Raphaël.');
+  assert.equal(inputs.length-count,1,'Seule la formule doit être décodée, le prénom est déjà en mémoire');
+  assert.ok(recall.marks.length>5);
+  const [full]=await read('Merci, Chloé, rendez-vous vendredi matin.');
+  assert.ok(full.buffer.duration>recall.buffer.duration,'Le texte suivant le prénom reste audible');
+  assert.deepEqual(files,loaded);
+});
+
+test('Le silence vient de la ponctuation demandée et ses deux bords sont fondus',async()=>{
+  const {initialize,setVoice}=await import('../assets/vendor/speech/espeak-phonemizer/dist/espeak.mjs');
+  await initialize();await setVoice('fr');
+  const {makeReader,compose}=await import('../assets/mica-liaison.js');
+  const {gzipSync}=await import('node:zlib');
+  // Deux mots issus de fins de phrase. Le signal constant révèle toute coupure
+  // ajoutée au raccord, indépendamment du timbre de la source.
+  const source=[
+    [0,1,[['maʁˈi.',120,[3,3,3,1,6,2],560]]],
+    [1,1,[['ʒylˈi.',120,[3,3,3,1,6,2],560]]]
+  ];
+  const payload=gzipSync(JSON.stringify([source,[]])+'\n');
+  const header=Buffer.alloc(4);
+  header.writeUInt32LE(payload.length);
+  const {pool}=await makeReader(new Response(Buffer.concat([header,payload])));
+  const pcm=new Float32Array(24000).fill(.25);
+  const read=async text=>(await compose(pool,audioContext(),text,async()=>({getChannelData:()=>pcm}),new AbortController().signal))[0].samples;
+  const linked=await read('Marie Julie.');
+  assert.ok(linked.subarray(600,-600).every(x=>x>.18),'Pas de silence entre deux mots liés');
+  const paused=await read('Marie, Julie.');
+  assert.ok(paused.subarray(600,-600).some(x=>x===0),'Virgule respectée');
+  for(const sample of [linked,paused]){
+    let maxStep=0;
+    for(let i=1;i<sample.length;i++)maxStep=Math.max(maxStep,Math.abs(sample[i]-sample[i-1]));
+    assert.ok(maxStep<.01,'Aucun saut brusque au bord du silence');
+  }
+});
+
+// La salutation et le message qui suit doivent être lus même sans virgule.
+test('Un prénom sans virgule garde la même prise et la suite de la phrase',async t=>{
+  const {initialize,setVoice}=await import('../assets/vendor/speech/espeak-phonemizer/dist/espeak.mjs');
+  await initialize();await setVoice('fr');
+  stub(t,'fetch',async url=>new Response(readFileSync(url)));
+  const reader=await import('../assets/mica-rapide.js?apostrophe');
+  await reader.prepareFast(true);
+  const ctx=audioContext();
+  let first=true;
+  ctx.decodeAudioData=async()=>{
+    const sample=first ? .18 : .04;
+    first=false;
+    const pcm=new Float32Array(20*24000).fill(sample);
+    return {getChannelData:()=>pcm};
+  };
+  const read=text=>reader.instantAudio(ctx,text,null,new AbortController().signal,true);
+  await read('Bonjour, Chloé !');
+  const [utterance]=await read('Bonjour Chloe comment allez-vous ?');
+  const pcm=utterance.samples;
+  assert.ok(pcm[9000]>.15,'Le premier mot vient de la prise de Chloé');
+  assert.ok(pcm.length>36000&&pcm.at(-3000)<.1,'La question n’est pas omise');
+});

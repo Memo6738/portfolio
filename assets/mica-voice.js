@@ -1,4 +1,4 @@
-import {prepareFast,instantAudio} from './mica-rapide.js?v=directe-2';
+import {prepareFast,instantAudio} from './mica-rapide.js?v=liaison-1';
 import {preference,speeds,frenchVoices,voiceKey,mouthTrack,speechPlan} from './mica-parole.js?v=timbre-1';
 // Aucun flux vocal ne quitte le navigateur. Le modèle français est chargé à la demande.
 const asset=path=>new URL(path,import.meta.url).href;

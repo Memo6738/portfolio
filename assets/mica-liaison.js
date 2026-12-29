@@ -10,6 +10,7 @@ const shapes=['','pbm','fv','ouɔœOwy','eɛijE','aA','tdnlszʃʒ','əʁkg'];
 const shape=c=>Math.max(0,shapes.findIndex(x=>x.includes(c)));
 const isVowel=c=>vowels.includes(c);
 function sounds(ipa,start=0,ticks){
+  if(!ticks)ipa=ipa.replace(/\([a-z-]+\)/giu,'');
   let word=true,nextStress=null,t=start;
   const result=[];
   for(let i=0;i<ipa.length;i++){
@@ -33,7 +34,7 @@ function sounds(ipa,start=0,ticks){
 function corpus(tracks){
   const pool=new Map();
   for(const [offset,len,parts] of tracks){
-    for(const [ipa,begin,ticks,end] of parts){
+    for(const [ipa,begin,ticks,end,edges] of parts){
       const phones=sounds(ipa,begin,ticks);
       const positions=phones.map((x,i)=>{
         if(!i)return Math.max(0,begin-105);
@@ -42,7 +43,7 @@ function corpus(tracks){
         return Math.min(end-1,(x.start+prev.end)/2-41-(gap>85?10:0));
       });
       positions.push(end);
-      const src={offset,len,phones,positions,question:ipa.endsWith('?')};
+      const src={offset,len,phones,positions,edges,question:ipa.endsWith('?')};
       for(let j=0;j<phones.length;j++){
         const key=phones[j].c;
         if(!pool.has(key))pool.set(key,[]);
@@ -51,6 +52,17 @@ function corpus(tracks){
     }
   }
   return pool;
+}
+
+// Mesures des 30 ms de part et d’autre de chaque coupe, calculées une fois
+// lors de la préparation des sons. Les consonnes n’ont pas toutes une hauteur.
+function distance(a,b){
+  if(a===undefined||b===undefined)return 0;
+  const volume=Math.abs((a&63)-(b&63));
+  const color=Math.abs(((a>>6)&31)-((b>>6)&31));
+  const f=a>>11,g=b>>11;
+  const pitch=f&&g?Math.min(3,Math.abs(f-g)*.19):0;
+  return Math.min(4,Math.max(0,volume-4)*.19)+color*.044+pitch;
 }
 
 // Rechercher globalement les séquences les plus longues, en privilégiant les
@@ -65,14 +77,15 @@ function choose(pool,target,question){
     for(const {src,j} of candidates){
       const p=src.phones;
       let cost=7+(p[j].word!==target[i].word?4:0);
-      if(!target[i].word)cost+=2;
+      if(!target[i].word)cost+=2.8;
+      if(!j&&i&&!target[i-1].pause)cost+=2;
       if(!i&&j&&!p[j-1].pause)cost+=1.8;
       if(i&&j&&p[j-1].c===target[i-1].c)cost-=1.5;
       for(let k=1;i+k<=size&&j+k<=p.length;k++){
         const a=p[j+k-1],b=target[i+k-1];
         if(a.c!==b.c)break;
         if(k>1){
-          if(p[j+k-2].pause&&!target[i+k-2].pause)break;
+          if(!!p[j+k-2].pause!==!!target[i+k-2].pause)break;
           if(a.word!==b.word)cost+=.7;
         }
         const next=p[j+k],want=target[i+k];
@@ -87,9 +100,14 @@ function choose(pool,target,question){
           if(!want.word)value+=1.5;
           if(next?.c===want.c)value-=1.5;
         }
-        if(a.pause!==b.pause)value+=2;
+        if(!!a.pause!==!!b.pause)value+=3;
+        // Ne calculer le raccord que si cette possibilité peut l’emporter.
+        if(value<costs[i]&&want&&!b.pause){
+          const right=chain[i+k];
+          if(right)value+=Math.min(3,.45*distance(src.edges?.[2*(j+k)],right.src.edges?.[2*right.j+1]));
+        }
         if(value<costs[i]){
-          chain[i]={src,j,k};costs[i]=value;
+          chain[i]={src,j,k,pause:!!b.pause};costs[i]=value;
         }
       }
     }
@@ -103,13 +121,23 @@ function choose(pool,target,question){
   return plan;
 }
 
+// Seules les salutations et les apostrophes emploient ce lexique. Un mot
+// ordinaire comme « claire » au milieu d’une phrase garde sa prononciation.
+const nameKey=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+  .replace(/[‐‑–]/g,'-').replace(/\s+/g,' ').trim();
+const named=/^(?:(bonjour|salut|merci|bienvenue|bonsoir|bravo|coucou|enchantée?|d['’]accord|à bientôt|très bien|parfait|dites-moi|dis-moi|bien sûr|avec plaisir|désolée?|je m['’]appelle|tu t['’]appelles|vous vous appelez)[,\s]+)?([\p{L}‐‑–-]+(?:\s+[\p{L}‐‑–-]+){0,2})(?=[,;:!?.\s]|$)/iu;
+export function greeting(reader,text){
+  const found=/^bonjour[,\s]+([\p{L}‐‑– -]+?)[\s!?.]*$/iu.exec(text.trim().replace(/\s+/gu,' '));
+  return found&&reader?.greetings.get(nameKey(found[1]));
+}
+
 export async function makeReader(response){
   const data=await response.arrayBuffer();
   const length=new DataView(data).getUint32(0,true);
   const zipped=new Blob([new Uint8Array(data,4,length)]).stream().pipeThrough(new DecompressionStream('gzip'));
   const bytes=new Uint8Array(await new Response(zipped).arrayBuffer());
   let start=bytes.indexOf(10)+1;
-  const [tracks,layout]=JSON.parse(new TextDecoder().decode(bytes.subarray(0,start)));
+  const [tracks,layout,names={},openers={}]=JSON.parse(new TextDecoder().decode(bytes.subarray(0,start)));
   const files={};
   for(const [name,n] of layout){
     files[name]=new Blob([bytes.subarray(start,start+n)],{type:name.endsWith('wasm')?'application/wasm':'application/octet-stream'});
@@ -119,72 +147,150 @@ export async function makeReader(response){
   await setVoice('fr');
   const pool=corpus(tracks);
   const starter=new Map([...pool].map(([key,units])=>[key,units.filter(u=>u.src.offset<0)]));
-  return {pool,starter,extra:new Uint8Array(data,4+length)};
+  const greetings=new Map(Object.entries(names).map(([name,value])=>[nameKey(name),value]));
+  for(const [text,entry] of Object.entries(openers))greetings.set(':'+nameKey(text),entry);
+  return {pool,starter,greetings,extra:new Uint8Array(data,4+length)};
 }
 
-// Aligner les deux signaux autour du raccord sur quelques millisecondes.
-// Les fondus limitent les claquements sans déplacer les syllabes suivantes.
-function splice(out,at,source,begin,window,search){
-  let best=-Infinity,where=begin;
-  for(let delta=-search;delta<=search;delta+=2){
-    let xx=0,yy=0,xy=0;
-    for(let i=0;i<window;i+=4){
+// Le moindre saut au bord d'une pause s'entend comme un clic.
+const curve=x=>x*x*(3-2*x);
+function fade(out,start,end,scale,opening){
+  const n=Math.min(Math.round(scale*7),Math.floor((end-start)/2));
+  for(let i=0;i<n;i++)out[opening?start+i:end-1-i]*=curve(i/n);
+}
+
+// Aligner les périodes voisées puis doser le fondu selon la ressemblance.
+// Les consonnes brèves gardent leur attaque. Sur une voyelle on peut
+// étaler davantage le mouvement sans effacer le début de la syllabe.
+function splice(out,at,source,begin,window,search,scale){
+  let best=-Infinity,where=begin,corr=0;
+  const stride=Math.max(1,Math.round(scale/8));
+  let xx=0;
+  for(let i=0;i<window;i+=stride)xx+=out[at-window+i]**2;
+  for(let delta=-search;delta<=search;delta+=stride){
+    let yy=0,xy=0;
+    for(let i=0;i<window;i+=stride){
       const a=out[at-window+i],b=source[begin+delta+i];
-      xx+=a*a;yy+=b*b;xy+=a*b;
+      yy+=b*b;xy+=a*b;
     }
-    const score=2*xy/(xx+yy+1e-6)-.05*Math.abs(delta)/(search||1);
-    if(score>best){best=score;where=begin+delta;}
+    const similarity=xy/Math.sqrt(xx*yy+1e-10);
+    const score=similarity-.12*Math.abs(delta)/(search||1)-.10*Math.abs(xx-yy)/(xx+yy+1e-8);
+    if(score>best){best=score;where=begin+delta;corr=Math.max(0,similarity);}
   }
   for(let i=0;i<window;i++){
-    const f=i/window;
-    out[at-window+i]=out[at-window+i]*(1-f)+source[where+i]*f;
+    const f=curve((i+1)/window);
+    const gain=1/Math.sqrt(1-2*(1-corr)*f*(1-f));
+    const k=at-window+i;
+    out[k]=Math.max(-1,Math.min(1,gain*(out[k]*(1-f)+source[where+i]*f)));
   }
   return where+window;
 }
 function assemble(ctx,plan,clips,question){
   const hz=ctx.sampleRate,scale=hz/1000;
   const marks=[];
-  const units=plan.map(({src,j,k},i)=>{
+  const units=plan.map(({src,j,k,pause},i)=>{
     const x=clips[i].getChannelData(0),t=src.positions;
-    const a=Math.max(0,Math.round(t[j]*scale));
-    const b=Math.min(x.length,Math.round(t[j+k]*scale));
+    let a=Math.max(0,Math.round(t[j]*scale));
+    let b=Math.min(x.length,Math.round(t[j+k]*scale));
     if(b<=a)throw Error('Segment vide');
-    return {x,a,b,t,j,k,phones:src.phones};
+    // Une fin de prise peut inclure le silence du studio. Le raccourcir
+    // avant de réutiliser ce son à l’intérieur d’une autre phrase.
+    const pad=Math.floor(scale*4),safe=Math.min(Math.ceil(scale*22),Math.floor((b-a)/2));
+    if(i&&j===0){
+      const first=a;
+      while(a<b-safe&&Math.abs(x[a])<.003)a++;
+      a=Math.max(first,a-pad);
+    }
+    if(i+1<plan.length&&j+k===src.phones.length){
+      const end=b;
+      while(b>a+safe&&Math.abs(x[b-1])<.003)b--;
+      b=Math.min(end,b+pad);
+    }
+    return {x,a,b,t,j,k,phones:src.phones,pause};
   });
   const result=new Float32Array(units.reduce((n,u)=>n+u.b-u.a+Math.ceil(hz*.09),0));
   let at=0,prev;
-  for(const {x,a,b,t,j,k,phones} of units){
+  for(const {x,a,b,t,j,k,phones,pause} of units){
     let from=a;
     if(prev?.pause){
+      fade(result,prev.start,at,scale,false);
       at+=Math.round(65*scale);
     }else if(at){
-      const overlap=Math.min(Math.floor(13*scale),Math.floor((b-a)/3),at);
-      const search=Math.min(Math.floor(5*scale),Math.floor(overlap/2));
-      if(overlap>0)from=splice(result,at,x,a,overlap,Math.min(search,a));
+      const both=isVowel(prev.c)&&isVowel(phones[j].c);
+      const duration=both?22:'ptkbdɡg'.includes(phones[j].c)?9:16;
+      const overlap=Math.min(Math.floor(duration*scale),Math.floor((b-a)/3),Math.floor((at-prev.start)/2));
+      const search=Math.min(Math.floor(6*scale),Math.floor(overlap/2));
+      if(overlap>0)from=splice(result,at,x,a,overlap,Math.min(search,a),scale);
     }
     for(let z=0;z<k;z++){
-      const time=Math.max(0,Math.round((at-from)/scale+t[j+z]));
+      const time=Math.max(marks.at(-2)||0,Math.round((at-from)/scale+t[j+z]));
       const code=shape(phones[j+z].c);
       if(!marks.length||code!==marks.at(-1))marks.push(time,code);
     }
+    const start=at;
     result.set(x.subarray(from,b),at);at+=b-from;
-    prev=phones[j+k-1];
+    if(!prev||prev.pause)fade(result,start,at,scale,true);
+    prev={pause,start,c:phones[j+k-1].c};
   }
+  fade(result,prev.start,at,scale,false);
   const samples=result.subarray(0,at);
-  const fade=Math.min(Math.floor(8*scale),Math.floor(at/2));
-  for(let i=0;i<fade;i++){samples[i]*=i/fade;samples[at-1-i]*=i/fade;}
+  while(marks.length&&marks.at(-2)>=at/scale)marks.length-=2;
   marks.push(at/scale,0);
   const buffer=ctx.createBuffer(1,at,hz);
   buffer.copyToChannel(samples,0);
   return {buffer,marks,samples:buffer.getChannelData(0),index:0,question};
 }
 
-export async function compose(pool,ctx,text,decode,signal){
+// Conserver une syllabe et ses voisines dans le même enregistrement lorsque
+// le prénom est précédé d’une autre formule que « Bonjour ».
+function nameUnit(entry,whole,pause){
+  const [offset,len,marks,cut]=entry;
+  const begin=whole?0:cut;
+  const positions=[begin],phones=[];
+  for(let i=0;i<marks.length-2;i+=2){
+    if(marks[i]<begin)continue;
+    if(phones.length)positions.push(marks[i]);
+    phones.push({c:shapes[marks[i+1]]?.[0]||' '});
+  }
+  positions.push(marks.at(-2));
+  return {src:{offset,len,positions,phones},j:0,k:phones.length,pause};
+}
+function phrase(pool,text,question,greetings){
+  const planFor=(line,ask)=>{
+    const ipa=getPhonemes(line).map(x=>x.phonemes+(x.terminator||'')).join(' ');
+    return choose(pool,sounds(ipa),ask);
+  };
+  const match=named.exec(text);
+  if(!match||!greetings)return planFor(text,question);
+  // Après une salutation, accepter aussi « Bonjour Jean Pierre comment… »
+  // en essayant d'abord le prénom composé. Ne jamais perdre les mots suivants.
+  let candidate=match[2],found,rest;
+  const prefix=match[0].length-candidate.length;
+  while(candidate){
+    const key=nameKey(candidate).replace(/^mehmette djane aslane$/,'mehmet can aslan')
+      .replace(/^mehmette\b/,'mehmet');
+    found=greetings.get(key);
+    rest=text.slice(prefix+candidate.length);
+    if(found)break;
+    if(!match[1])break;
+    candidate=candidate.slice(0,Math.max(0,candidate.lastIndexOf(' ')));
+  }
+  if(!found||(!match[1]&&/^\s/.test(rest)))return planFor(text,question);
+  const whole=match[1]?.toLowerCase()==='bonjour';
+  rest=rest.replace(/^[\s.,;:!?]+/,'');
+  const opening=match[1]&&greetings.get(':'+nameKey(match[1]));
+  const head=whole||!match[1]?[]:opening?[nameUnit(opening,true,false)]:planFor(match[1],false);
+  const tail=rest?planFor(rest,question):[];
+  if(!head||!tail)return planFor(text,question);
+  if(head.length)head.at(-1).pause=match[0].includes(',');
+  return [...head,nameUnit(found,whole,!!rest),...tail];
+}
+
+export async function compose(pool,ctx,text,decode,signal,greetings){
   const result=[];
   for(const part of speechPlan(text)){
     if(signal.aborted)return;
-    const ipa=getPhonemes(part.text).map(x=>x.phonemes+(x.terminator||'')).join(' ');
-    const plan=choose(pool,sounds(ipa),part.question);
+    const plan=phrase(pool,part.text,part.question,greetings);
     if(!plan?.length)return;
     const clips=await Promise.all(plan.map(({src})=>decode(src.offset,src.len)));
     if(signal.aborted)return;

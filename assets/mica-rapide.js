@@ -1,4 +1,4 @@
-import {makeReader,compose} from './mica-liaison.js?v=directe-2';
+import {makeReader,compose,greeting} from './mica-liaison.js?v=liaison-1';
 // Ressources fixes, identiques pour tous les visiteurs. L'index et le choix
 // des extraits sont locaux. Aucun chargement par phrase ou par sujet.
 const staticFile=file=>new URL('./voix/rapide.'+file+'?v=continue-1',import.meta.url);
@@ -89,7 +89,7 @@ export function prepareFast(extend=false){
   if(extend&&!loadingReader&&globalThis.DecompressionStream&&globalThis.WebAssembly){
     // Le premier fichier contient aussi des sons utilisables indépendamment.
     reader=undefined;
-    loadingReader=fetch(new URL('./voix/liaison.bin?v=directe-2',import.meta.url),
+    loadingReader=fetch(new URL('./voix/liaison.bin?v=liaison-1',import.meta.url),
       {mode:'same-origin',credentials:'omit',referrerPolicy:'no-referrer',priority:'high'})
       .then(res=>{if(!res.ok)throw Error('Ressource vocale absente');return makeReader(res);})
       .then(r=>{reader=r;notify();})
@@ -144,7 +144,8 @@ async function recorded(ctx,parts,text){
 export async function instantAudio(ctx,text,state,signal,extend=false){
   let parts;
   const available=()=>{
-    parts=availableClips(text,state);
+    const hello=extend&&greeting(reader,text);
+    parts=hello?[hello]:availableClips(text,state);
     if(parts||extend&&reader)return true;
     const pending=loading&&(!index||received<data.length&&lookup(index,text,state));
     return !pending&&!(extend&&loadingReader&&!reader);
@@ -160,9 +161,10 @@ export async function instantAudio(ctx,text,state,signal,extend=false){
   const pool=received===data?.length?reader.pool:reader.starter;
   for(const piece of pieces){
     if(signal.aborted)return;
-    const known=availableClips(piece,piece===state?.question?{...state,aside:''}:null);
+    const hello=greeting(reader,piece);
+    const known=hello?[hello]:availableClips(piece,piece===state?.question?{...state,aside:''}:null);
     const line=known?await recorded(ctx,known,piece):
-      await compose(pool,ctx,piece,(offset,len)=>decode(ctx,offset,len),signal);
+      await compose(pool,ctx,piece,(offset,len)=>decode(ctx,offset,len),signal,reader.greetings);
     if(!line||signal.aborted)return;
     chunks.push(...line);
   }

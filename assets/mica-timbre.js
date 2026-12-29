@@ -1,4 +1,4 @@
-import {prepareFast} from './mica-rapide.js?v=directe-2';
+import {prepareFast} from './mica-rapide.js?v=liaison-1';
 import {preference,configure,frenchVoices,voiceKey,speeds} from './mica-parole.js?v=timbre-1';
 import {hasPack,installPack,forgetPack,packSize} from './mica-pack.js?v=continue-1';
 
@@ -15,7 +15,7 @@ const settings=`
       <button type="button" data-tone="device">Appareil</button>
     </div>
     <div class="tone-fast">
-      <p>Mica compose vos phrases sur cet appareil avec ses propres extraits HD. Certains mots peuvent sonner moins naturellement.</p>
+      <p>Mica assemble ses extraits HD sur cet appareil. Essayez une phrase avec votre prénom, avec ou sans accents.</p>
     </div>
     <div class="tone-device">
       <label for="tone-voice">Voix française</label>
@@ -31,7 +31,7 @@ const settings=`
     </div>
       <div class="tone-custom" hidden>
         <label for="tone-sentence">Essayez une phrase à vous</label>
-        <input id="tone-sentence" type="text" maxlength="96" spellcheck="false" autocomplete="off" autocorrect="off" value="Bonjour Clara, à jeudi à 17 h.">
+        <input id="tone-sentence" type="text" maxlength="96" spellcheck="false" autocomplete="off" autocorrect="off" value="Bonjour Chloé, à jeudi !">
       </div>
     <fieldset><legend>Débit</legend>
       <div class="tone-modes">
