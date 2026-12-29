@@ -23,3 +23,6 @@ https://github.com/microsoft/onnxruntime/tree/v1.22.0
 espeak-phonemizer 0.2.0 et eSpeak NG (GPLv3). Composants inchangés. Versions, notices et instructions de compilation dans ../vendor/speech/espeak-phonemizer/.
 https://www.npmjs.com/package/espeak-phonemizer/v/0.2.0
 https://github.com/espeak-ng/espeak-ng/tree/724808c
+
+HD continue
+Les fichiers compact/poids.bin et compact/structure.bin compressent sans perte le modèle kokoro-q8.bin. Le fichier compact/moteur.bin regroupe le lecteur, le timbre original de Mica, le vocabulaire et les données de prononciation nécessaires au français. Seule la sélection des ressources linguistiques a été réduite. Les licences et crédits ci-dessus s’appliquent aussi à ces copies.

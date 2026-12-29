@@ -1,17 +1,18 @@
 import {speechPlan} from './mica-parole.js?v=timbre-1';
-import {cachedFile} from './mica-pack.js?v=timbre-1';
+import {cachedFile,packMode} from './mica-pack.js?v=continue-1';
+import {expandModel,expandReader} from './mica-compact.js?v=continue-1';
+import './vendor/speech/ort-wasm-simd-threaded.mjs';
 // Synthèse locale. Le moteur, les poids et la voix sont chargés à la demande dans ce worker.
 import * as ort from './vendor/speech/ort.wasm.min.mjs';
 import {initialize,setVoice,getPhonemes} from './vendor/speech/espeak-phonemizer/dist/espeak.mjs';
 const path=file=>new URL('./vendor/speech/'+file,import.meta.url).href;
-const installed=new URL(self.location.href).searchParams.has('local');
-const get=async file=>{
-  if(installed)return cachedFile(file);
-  const response=await fetch(path(file));
-  if(!response.ok)throw Error('Ressource vocale indisponible');
-  return response;
-};
 async function init(){
+  const mode=await packMode();
+  if(!mode)throw Error('Voix absente de ce navigateur');
+  const compact=mode==='compact',load=name=>cachedFile('compact/'+name);
+  const files=compact?await expandReader(load):cachedFile;
+  const get=async file=>files(file);
+
   ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
   ort.env.wasm.proxy=false;
   ort.env.wasm.wasmPaths=path('');
@@ -19,21 +20,20 @@ async function init(){
   const [wasm,manifest,data,voice,vocab,model]=await Promise.all([
     blob('wasm/espeak-ng.wasm'),blob('data/manifest.json'),blob('data/data.data'),
     get('mica.bin').then(res=>res.arrayBuffer()),get('vocab.json').then(res=>res.json()),
-    get('kokoro-q8.bin').then(res=>res.arrayBuffer())
+    compact?expandModel(load):get('kokoro-q8.bin').then(res=>res.arrayBuffer()).then(buf=>new Uint8Array(buf))
   ]);
-  if(installed)ort.env.wasm.wasmBinary=await (await get('ort-wasm-simd-threaded.wasm')).arrayBuffer();
+  ort.env.wasm.wasmBinary=await (await get('ort-wasm-simd-threaded.wasm')).arrayBuffer();
   await initialize({wasm,manifest,data});
   await setVoice('fr');
-  const session=await ort.InferenceSession.create(new Uint8Array(model),{executionProviders:['wasm']});
+  const session=await ort.InferenceSession.create(model,{executionProviders:['wasm']});
   return {session,vocab,style:new Float32Array(voice)};
 }
 const phones=['^$.,!?:;','pbm','fv','ouɔœøwyɥʊ','eɛijɪ','aɑæɐ','tdnlszɲʃʒ','əɜʁkɡgŋx'];
-const ready=init();
-ready.catch(()=>postMessage({error:true}));
+let ready;
 let current=0;
 async function talk({id,text,speed}){
   current=id;
-  const {session,vocab,style}=await ready;
+  const {session,vocab,style}=await (ready??=init());
   if(current!==id||!text)return;
   const sentences=[];
   for(const plan of speechPlan(text,speed)){
@@ -80,4 +80,13 @@ async function talk({id,text,speed}){
     postMessage({id,samples,marks,question,pause,last:index===sentences.length-1},[samples.buffer]);
   }
 }
-onmessage=({data})=>talk(data).catch(e=>postMessage({id:data.id,error:true,reason:e.message}));
+onmessage=({data})=>{
+  if(data.warm){
+    if(!ready){
+      ready=init();
+      ready.catch(()=>{ready=null;});
+    }
+    return;
+  }
+  talk(data).catch(e=>postMessage({id:data.id,error:true,reason:e.message}));
+};

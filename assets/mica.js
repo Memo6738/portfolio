@@ -1,9 +1,9 @@
-import {chooseVoice,voiceButton} from './mica-timbre.js?v=direct-1';
+import {chooseVoice,voiceButton} from './mica-timbre.js?v=continue-1';
 import {projectPlan} from './mica-pathway.js?v=ecoute-2';
 import {asSpeech} from './mica-rebond.js?v=ecoute-2';
 import {lessonTitle} from './mica-lessons.js?v=conversation-1';
 import {answer,names,tools,conversationAnswer,normalize} from './mica-answers.js?v=conversation-1';
-import {createVoice,mobile} from './mica-voice.js?v=direct-1';
+import {createVoice,mobile} from './mica-voice.js?v=continue-1';
 
 import {isProject,converse,resumeBrief} from './projet-libre.js?v=ecoute-2';
 import {brain} from './mica-intelligence.js?v=ecoute-2';
@@ -602,10 +602,14 @@ if(portfolio && window.MCA)window.MCA.labCoach=(key,text,resume)=>{
   feed.scrollTop=line.offsetTop;
 };
 const launchMode=new URLSearchParams(location.search).get('mica');
-if(['1','ateliers','parcours','discussion'].includes(launchMode)){
+if(['1','ateliers','parcours','discussion','voix'].includes(launchMode)){
   window.addEventListener('pageshow',()=>requestAnimationFrame(()=>{
     if(panel.open)return;
     openPanel();
+    if(launchMode==='voix'){
+      chooseVoice(voice,'neural');
+      return;
+    }
     if(launchMode!=='1'){
       panel.classList.remove('mica-welcome');
       feed.replaceChildren();

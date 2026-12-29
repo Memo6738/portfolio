@@ -1,10 +1,10 @@
-import {prepareFast,instantAudio} from './mica-rapide.js?v=direct-1';
+import {prepareFast,instantAudio} from './mica-rapide.js?v=continue-1';
 import {preference,speeds,frenchVoices,voiceKey,mouthTrack,speechPlan} from './mica-parole.js?v=timbre-1';
 // Aucun flux vocal ne quitte le navigateur. Le modèle français est chargé à la demande.
 const asset=path=>new URL(path,import.meta.url).href;
 const clamp=x=>Math.min(1,Math.max(0,x));
 let library;
-if(globalThis.document&&globalThis.AudioContext&&preference().mode==='auto')prepareFast();
+if(globalThis.document&&globalThis.AudioContext&&preference().mode!=='device')prepareFast();
 async function loadEngine(){
   if(!window.Vosk){
     if(!library)library=new Promise((resolve,reject)=>{
@@ -62,15 +62,27 @@ function releaseVoice(){
   clearTimeout(expire);
   synth?.terminate();synth=null;owner=null;
 }
-function prime(){
+function retireVoice(){
+  // Garder le lecteur chargé si la connexion a été coupée pendant la visite.
+  if(globalThis.navigator?.onLine===false){expire=setTimeout(retireVoice,60000);return;}
+  releaseVoice();
+}
+function prime(warm=true){
+  if(preference().mode!=='neural'||owner)return;
   clearTimeout(expire);
-  if(preference().mode!=='neural')return;
   if(!synth){
-    synth=new Worker(asset('./mica-synth.js?v=timbre-1&local'),{type:'module'});
+    synth=new Worker(asset('./mica-synth.js?v=continue-1'),{type:'module'});
     synth.onerror=()=>releaseVoice();
     synth.onmessage=({data})=>{if(data.error)releaseVoice();};
   }
-  expire=setTimeout(releaseVoice,240000);
+  // Précharger le code à l'ouverture, puis décompresser sur l'appareil au premier geste vocal.
+  if(warm){
+    synth.postMessage({warm:true});
+    expire=setTimeout(retireVoice,240000);
+  }
+}
+if(globalThis.document&&globalThis.Worker&&preference().mode==='neural'){
+  try{prime(false);}catch{}
 }
 
 export function createVoice({change,partial,submit,optional,retry,guided=false}){
@@ -84,6 +96,7 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     state=key;change(key,note);watch?.(key,note);
   }
   function prepare(){
+    if(preference().mode==='neural'&&!owner)try{prime();}catch{}
     if(!audio||audio.state==='closed'){
       audio=new AudioContext();
       worklet=null;
@@ -273,7 +286,7 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     if(synth&&owner===stop){
       owner=null;
       synth.postMessage({id:++renderId,text:''});
-      clearTimeout(expire);expire=setTimeout(releaseVoice,240000);
+      clearTimeout(expire);expire=setTimeout(retireVoice,240000);
     }
     releaseMic(session);
     clearTimeout(finishTimer);
@@ -306,7 +319,21 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
   }
   // Voix générative locale. On lit la première phrase pendant la synthèse des suivantes.
   let stall;
-  function sayNew(text,id,ctx){
+  function queueClips(decoded,id,ctx,start,speed){
+    const rate=speeds[speed];
+    for(const clip of decoded){
+      const node=ctx.createBufferSource();
+      node.buffer=clip.buffer;node.playbackRate.value=rate;
+      node.connect(ctx.destination);
+      clips.push({...clip,node,start,rate});
+      node.start(start);start+=clip.buffer.duration/rate+.085;
+    }
+    clips.at(-1).node.onended=()=>{
+      if(id!==seq)return;
+      if(session)resumeListening();else stop();
+    };
+  }
+  function sayNew(text,id,ctx,tail){
     if(ctx.state!=='running')throw Error('audio');
     if(owner&&owner!==stop)owner();
     prime();clearTimeout(expire);
@@ -316,12 +343,8 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     const failed=()=>{
       if(id!==seq||owner!==stop)return;
       clearTimeout(stall);releaseVoice();
-      if(!watch&&!clips.length){
-        // En cas de manque de mémoire, essayer uniquement une voix déjà sur l’appareil.
-        deviceSpeak(text,id).catch(()=>{if(id===seq)offer('voice');});
-        return;
-      }
-      stop('Voix indisponible. Essayez la voix de l’appareil dans les réglages.');
+      // Aucun changement de timbre silencieux dans le mode HD continue.
+      stop('Mica HD est indisponible. La réponse reste à l’écran. Vérifiez le réglage Voix.');
     };
     synth.onerror=failed;
     const timeout=()=>{clearTimeout(stall);stall=setTimeout(failed,90000);};
@@ -339,7 +362,10 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
       next=start+buffer.duration+(data.pause??125)/1000;
       clearTimeout(stall);
       if(!last)timeout();
-      node.onended=()=>{
+      if(last&&tail?.length){
+        try{queueClips(tail,id,ctx,next,preference().speed);}
+        catch{failed();return;}
+      }else node.onended=()=>{
         if(id!==seq)return;
         if(last){
           if(session)resumeListening();else stop();
@@ -356,15 +382,7 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     const id=seq;
     set('loading');
     const {mode,speed}=preference();
-    if(mode==='neural'){
-      try{
-        const ctx=prepare();
-        if(ctx.state==='suspended')await ctx.resume();
-        if(id===seq)sayNew(text,id,ctx);
-      }catch{if(id===seq)stop('Lecture locale indisponible. Essayez la voix de l’appareil.');}
-      return;
-    }
-    if(mode==='auto'&&globalThis.AudioContext){
+    if(mode!=='device'&&globalThis.AudioContext){
       abort=new AbortController();
       try{
         const ctx=prepare();
@@ -376,19 +394,7 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
           if(id!==seq)return;
         }
         if(decoded?.length&&ctx.state==='running'){
-          let start=ctx.currentTime+.015;
-          const rate=speeds[speed];
-          for(const clip of decoded){
-            const node=ctx.createBufferSource();
-            node.buffer=clip.buffer;node.playbackRate.value=rate;
-            node.connect(ctx.destination);
-            clips.push({...clip,node,start,rate});
-            node.start(start);start+=clip.buffer.duration/rate+.085;
-          }
-          clips.at(-1).node.onended=()=>{
-            if(id!==seq)return;
-            if(session)resumeListening();else stop();
-          };
+          queueClips(decoded,id,ctx,ctx.currentTime+.015,speed);
           set('speaking');
           return;
         }
@@ -400,6 +406,26 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
       }
     }
     if(id!==seq)return;
+    if(mode==='neural'){
+      try{
+        const ctx=prepare();
+        if(ctx.state==='suspended')await ctx.resume();
+        // Un délai ou une correction inédite peut précéder une question déjà prête.
+        // On préserve la précision et on enchaîne sans recalculer la deuxième phrase.
+        let tail;
+        if(id===seq&&inquiry?.id==='free'&&inquiry.aside&&!inquiry.generated&&text.startsWith(inquiry.aside+' ')){
+          const question=text.slice(inquiry.aside.length).trim();
+          if(question&&question===inquiry.question){
+            tail=await instantAudio(ctx,question,{...inquiry,aside:''},abort.signal).catch(()=>null);
+          }
+        }
+        if(id===seq){
+          set('loading','Je prépare cette réponse en HD sur votre appareil…');
+          sayNew(tail?.length?inquiry.aside:text,id,ctx,tail);
+        }
+      }catch{if(id===seq)stop('Lecture HD indisponible. La réponse reste à l’écran.');}
+      return;
+    }
     try{await deviceSpeak(text,id);}
     catch{if(id===seq)offer('voice');}
   }

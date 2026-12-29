@@ -48,9 +48,13 @@ Sur téléphone, la voix est facultative. Pour dicter, le navigateur doit confir
 
 Le bouton **Voix** du radar et du chat propose trois débits et trois modes de lecture. Les préférences sont communes aux deux interfaces du même navigateur.
 
-- **HD rapide** est le mode par défaut. La page charge un index et 175 extraits de la voix de Mica, soit 4,1 Mo au total. Ces deux fichiers sont identiques pour tous les sujets. Le navigateur choisit les extraits et peut enchaîner une confirmation et une question. Certaines questions du radar sont plus courtes à l’oral. Pour un texte inédit ou si le son n’est pas encore prêt, la voix française de l’appareil prend le relais quand elle est disponible. Le texte complet reste visible.
+- **HD rapide** est le mode par défaut. La page charge un index et 258 extraits de la voix de Mica, soit 5,1 Mo au total. Ces deux fichiers sont identiques pour tous les sujets. Le navigateur choisit les extraits et peut enchaîner une confirmation et une question. Certaines questions du radar sont plus courtes à l’oral. Pour un texte inédit ou si le son n’est pas encore prêt, la voix française de l’appareil prend le relais quand elle est disponible. Le texte complet reste visible.
 - **Appareil** utilise les voix françaises que le navigateur déclare locales. Le choix automatique privilégie les voix signalées comme enrichies.
-- **HD complète** permet de produire des réponses inédites avec le timbre de Mica. Un [court extrait fixe](assets/voix/extrait-mica-hd.wav) permet d’écouter cette voix avant de choisir de charger le moteur Kokoro de 110 Mo. Le calcul du son se fait sur l’appareil et peut prendre plus de temps que la lecture. Le navigateur conserve les fichiers si l’espace disponible le permet. Le bouton « Retirer la voix de cet appareil » les supprime.
+- [**HD continue**](https://memo6738.github.io/portfolio/?mica=voix) garde le timbre de Mica pour les phrases personnalisées du chat et du radar. Le bouton « Activer HD continue » charge trois fichiers fixes de 64 Mo au total, à la demande. Les 258 extraits restent disponibles. Pour le reste, le navigateur synthétise la réponse sur place. L’essai personnel n’est pas enregistré. La préparation peut durer plus longtemps que la lecture. En cas d’échec, la réponse reste à l’écran, sans changement de voix.
+
+Le navigateur peut libérer son espace de stockage. Le bouton « Retirer la voix de cet appareil » permet aussi de supprimer le moteur. Une installation antérieure de 110 Mo reste utilisable telle quelle. Aucune mise à jour de la voix n’est nécessaire dans ce cas.
+
+La commande `node scripts/voix-compacte.mjs` produit le paquet compact à partir des composants d’origine. La suite `node --test tests/*.mjs` vérifie que le modèle reconstitué et le timbre de Mica sont identiques aux originaux.
 
 Le micro nécessite une autorisation. Sur ordinateur, la reconnaissance du français se charge à la demande. Les questions, les réponses et le son de la discussion restent sur l’appareil. Voir les [crédits des composants vocaux](assets/voix/CREDITS.txt).
 
