@@ -1,10 +1,14 @@
-import {prepareFast,instantAudio} from './mica-rapide.js?v=continue-1';
+import {prepareFast,instantAudio} from './mica-rapide.js?v=directe-2';
 import {preference,speeds,frenchVoices,voiceKey,mouthTrack,speechPlan} from './mica-parole.js?v=timbre-1';
 // Aucun flux vocal ne quitte le navigateur. Le modèle français est chargé à la demande.
 const asset=path=>new URL(path,import.meta.url).href;
 const clamp=x=>Math.min(1,Math.max(0,x));
 let library;
-if(globalThis.document&&globalThis.AudioContext&&preference().mode!=='device')prepareFast();
+if(globalThis.document&&globalThis.AudioContext){
+  const loadVoice=()=>{if(preference().mode!=='device')prepareFast(true);};
+  loadVoice();
+  globalThis.addEventListener?.('online',loadVoice);
+}
 async function loadEngine(){
   if(!window.Vosk){
     if(!library)library=new Promise((resolve,reject)=>{
@@ -96,6 +100,7 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
     state=key;change(key,note);watch?.(key,note);
   }
   function prepare(){
+    if(preference().mode==='auto'&&device.onLine!==false)prepareFast(true);
     if(preference().mode==='neural'&&!owner)try{prime();}catch{}
     if(!audio||audio.state==='closed'){
       audio=new AudioContext();
@@ -386,7 +391,7 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
       abort=new AbortController();
       try{
         const ctx=prepare();
-        const decoded=await instantAudio(ctx,text,inquiry,abort.signal);
+        const decoded=await instantAudio(ctx,text,inquiry,abort.signal,mode==='auto');
         if(id!==seq)return;
         // Sur mobile, le décodage peut finir avant le réveil de la sortie audio.
         if(decoded?.length&&ctx.state==='suspended'){
@@ -424,6 +429,10 @@ export function createVoice({change,partial,submit,optional,retry,guided=false})
           sayNew(tail?.length?inquiry.aside:text,id,ctx,tail);
         }
       }catch{if(id===seq)stop('Lecture HD indisponible. La réponse reste à l’écran.');}
+      return;
+    }
+    if(mode==='auto'){
+      stop('Le son de Mica est indisponible. Réessayez ou choisissez Appareil dans Voix.');
       return;
     }
     try{await deviceSpeak(text,id);}

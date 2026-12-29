@@ -1,4 +1,5 @@
-// Deux ressources fixes, identiques pour tous les visiteurs. L'index et le choix
+import {makeReader,compose} from './mica-liaison.js?v=directe-2';
+// Ressources fixes, identiques pour tous les visiteurs. L'index et le choix
 // des extraits sont locaux. Aucun chargement par phrase ou par sujet.
 const staticFile=file=>new URL('./voix/rapide.'+file+'?v=continue-1',import.meta.url);
 const clean=s=>s.trim().replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/ +([?!.,])/g,'$1');
@@ -50,12 +51,13 @@ export function lookup(index,text,state){
   return last?[...clips,last]:null;
 }
 
-let loading,index,data,received=0;
+let loading,index,data,received=0,reader,loadingReader;
 const waiting=new Set(),recent=new Map();
 function notify(){
   for(const wake of waiting)wake();
 }
 async function load(){
+  received=0;index=undefined;data=undefined;
   const get=async extension=>{
     const response=await fetch(staticFile(extension),{mode:'same-origin',credentials:'omit',referrerPolicy:'no-referrer'});
     if(!response.ok)throw Error('Voix rapide indisponible');
@@ -83,41 +85,86 @@ async function load(){
   if(received!==size)throw Error('Audio incomplet');
   notify();
 }
-export function prepareFast(){
-  return loading??=load().catch(()=>{index=null;notify();});
+export function prepareFast(extend=false){
+  if(extend&&!loadingReader&&globalThis.DecompressionStream&&globalThis.WebAssembly){
+    // Le premier fichier contient aussi des sons utilisables indépendamment.
+    reader=undefined;
+    loadingReader=fetch(new URL('./voix/liaison.bin?v=directe-2',import.meta.url),
+      {mode:'same-origin',credentials:'omit',referrerPolicy:'no-referrer',priority:'high'})
+      .then(res=>{if(!res.ok)throw Error('Ressource vocale absente');return makeReader(res);})
+      .then(r=>{reader=r;notify();})
+      .catch(()=>{loadingReader=null;reader=null;notify();});
+  }
+  loading??=load().catch(()=>{loading=null;index=null;notify();});
+  return Promise.all([loading,loadingReader]);
 }
-function waitFor(ready,signal){
-  if(ready()||!loading||signal.aborted)return;
-  // Une liaison lente ne doit pas bloquer la voix déjà disponible sur l'appareil.
+function waitFor(ready,signal,timeout){
+  if(ready()||signal.aborted)return;
+  // Sur une connexion lente, la lecture peut être arrêtée dès le premier geste.
   return new Promise(resolve=>{
     const end=()=>{
       clearTimeout(timer);waiting.delete(check);
       signal.removeEventListener('abort',end);
       resolve();
     };
-    const check=()=>{if(ready()||index===null)end();};
-    const timer=setTimeout(end,320);
+    const check=()=>{if(ready())end();};
+    const timer=setTimeout(end,timeout);
     waiting.add(check);
     signal.addEventListener('abort',end,{once:true});
   });
 }
-export async function instantAudio(ctx,text,state,signal){
-  // Un seul délai pour l'index et le son, même si les deux arrivent séparément.
-  let parts;
-  const available=()=>{
-    if(!index)return index===null;
-    if(parts===undefined)parts=lookup(index,text,state);
-    return !parts||parts.every(([start,len])=>start+len<=received);
-  };
-  await waitFor(available,signal);
-  if(signal.aborted||!index||!available()||!parts)return;
+const decoding=new Map();
+async function decode(ctx,start,len){
+  const key=ctx.sampleRate+':'+start;
+  if(recent.has(key))return recent.get(key);
+  if(decoding.has(key))return decoding.get(key);
+  const bytes=start<0?reader.extra:data;
+  const offset=start<0?-start-1:start;
+  const raw=bytes.buffer.slice(bytes.byteOffset+offset,bytes.byteOffset+offset+len);
+  const task=ctx.decodeAudioData(raw);
+  decoding.set(key,task);
+  try{
+    const buffer=await task;
+    // Uniquement des sons publics dans ce cache. Aucune phrase du visiteur.
+    if(recent.size>=10)recent.delete(recent.keys().next().value);
+    recent.set(key,buffer);
+    return buffer;
+  }finally{decoding.delete(key);}
+}
+function availableClips(text,state){
+  const clips=index&&lookup(index,text,state);
+  return clips&&clips.every(([start,len])=>start+len<=received)?clips:null;
+}
+async function recorded(ctx,parts,text){
   return Promise.all(parts.map(async([start,len,marks],i)=>{
-    let buffer=recent.get(start);
-    if(!buffer){
-      buffer=await ctx.decodeAudioData(data.buffer.slice(start,start+len));
-      if(recent.size>=6)recent.delete(recent.keys().next().value);
-      recent.set(start,buffer);
-    }
+    const buffer=await decode(ctx,start,len);
     return {buffer,marks,samples:buffer.getChannelData(0),index:0,question:i===parts.length-1&&text.endsWith('?')};
   }));
+}
+export async function instantAudio(ctx,text,state,signal,extend=false){
+  let parts;
+  const available=()=>{
+    parts=availableClips(text,state);
+    if(parts||extend&&reader)return true;
+    const pending=loading&&(!index||received<data.length&&lookup(index,text,state));
+    return !pending&&!(extend&&loadingReader&&!reader);
+  };
+  await waitFor(available,signal,extend?30000:320);
+  if(signal.aborted||!available())return;
+  if(parts)return recorded(ctx,parts,text);
+  if(!extend||!reader)return;
+  // Une précision ou un prénom ne doit pas obliger à recomposer une question déjà prête.
+  const chunks=[];
+  const pieces=state?.aside&&text.startsWith(state.aside+' ')?
+    [state.aside,text.slice(state.aside.length).trim()]:text.split(/(?<=[.!?…])\s+/);
+  const pool=received===data?.length?reader.pool:reader.starter;
+  for(const piece of pieces){
+    if(signal.aborted)return;
+    const known=availableClips(piece,piece===state?.question?{...state,aside:''}:null);
+    const line=known?await recorded(ctx,known,piece):
+      await compose(pool,ctx,piece,(offset,len)=>decode(ctx,offset,len),signal);
+    if(!line||signal.aborted)return;
+    chunks.push(...line);
+  }
+  return chunks;
 }
