@@ -14,7 +14,7 @@ Mica choisit ses questions en fonction des informations déjà données. Le guid
 
 Dans le [mode par projet du radar](https://memo6738.github.io/portfolio/#projet), essayez « Je reçois 40 factures PDF par semaine dans Excel et je veux préparer des relances ». Demandez « Pourquoi cette question ? » ou « Un conseil ? ». Une suggestion n’est retenue qu’après confirmation. « On en est où ? » résume les points retenus et « Passer » permet de laisser une question de côté. Vous pouvez aussi corriger le tableur ou ajuster un délai déjà indiqué, par exemple « Deux jours de moins ».
 
-Ces échanges fonctionnent aussi en mode guide, sans modèle génératif. Les précisions restent sur la page. Pour le parcours vocal du radar, Mica utilise la voix française locale de l’appareil quand elle est disponible. Sinon, les questions s’affichent à l’écran.
+Ces échanges fonctionnent aussi en mode guide, sans modèle génératif. Les précisions restent sur la page. Pour le parcours vocal du radar, Mica utilise la voix locale choisie quand elle est disponible. Les questions restent visibles à l’écran.
 
 Exemple de conversation à essayer dans l’ordre
 
@@ -44,7 +44,14 @@ Mica traite les questions sur l’appareil du visiteur. Il choisit le moteur aut
 
 Les informations de contact et les tarifs viennent du guide. Les exemples générés peuvent contenir des erreurs. La discussion reste en mémoire. L’onglet retient le dernier sujet pour proposer de le reprendre, et la réinitialisation efface ce contexte.
 
-Sur téléphone, la voix est facultative. Pour dicter, le navigateur doit confirmer que le français est déjà disponible sur l’appareil et accepter le traitement local obligatoire. Pour la lecture, Mica sélectionne une voix française annoncée comme locale. Si l’une de ces fonctions manque, on peut continuer au clavier ou choisir explicitement de charger le module local correspondant pour cette page. La dictée représente environ 48 Mo et la voix environ 110 Mo.
+Sur téléphone, la voix est facultative. Pour dicter, le navigateur doit confirmer que le français est déjà disponible sur l’appareil et accepter le traitement local obligatoire. Sinon, vous pouvez continuer par écrit ou choisir de charger la dictée locale de 48 Mo.
+
+Le bouton **Voix** du radar et du chat propose trois débits et deux modes de lecture. Les préférences sont communes aux deux interfaces du même navigateur.
+
+- **Cet appareil** utilise les voix françaises que le navigateur déclare locales. Seules ces voix sont proposées. Le choix automatique privilégie les voix signalées comme enrichies.
+- **Mica HD** utilise Kokoro, un moteur neuronal qui calcule le son sur l’appareil. Un [court extrait fixe](assets/voix/extrait-mica-hd.wav) permet d’écouter le timbre avant de charger le module de 110 Mo. Le chargement se lance uniquement sur demande dans ce panneau. Le navigateur conserve les fichiers si l’espace disponible le permet. Le bouton « Retirer la voix de cet appareil » les supprime. Le navigateur peut aussi les effacer pour libérer du stockage.
+
+Les phrases et le son de la discussion restent sur la page. Pour un échange rapide sur un téléphone peu puissant, privilégiez « Cet appareil ». Avec Mica HD, le temps de préparation dépend du téléphone et peut dépasser la durée de lecture.
 
 Sur ordinateur, le micro nécessite une autorisation et charge la reconnaissance du français à la demande. Pour lire une réponse inédite, le navigateur peut charger la voix synthétique. Voir les [crédits des composants vocaux](assets/voix/CREDITS.txt).
 
